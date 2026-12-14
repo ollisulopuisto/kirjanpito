@@ -57,6 +57,10 @@ def resolve_vat_category(desc, account_num, config):
         return "noneu_service"
 
 
+def reduced_vat_label(year):
+    # The same return field covers 14% transactions reported in 2026 too.
+    return "13,5 %:n vero" if str(year) >= "2026" else "14 %:n vero"
+
 def calculate_vat(journal_rows, config):
     import bank_accounts
 
@@ -223,7 +227,7 @@ def generate_vat_report_csv(report, filepath, year="2025"):
         writer.writerow(
             ["301_standard", standard_rate_label, f"{report.get('301_standard', Decimal('0.00')):.2f}"]
         )
-        writer.writerow(["301_14", "14 %:n vero", f"{report.get('301_14', Decimal('0.00')):.2f}"])
+        writer.writerow(["301_14", reduced_vat_label(year), f"{report.get('301_14', Decimal('0.00')):.2f}"])
         writer.writerow(["301_10", "10 %:n vero", f"{report.get('301_10', Decimal('0.00')):.2f}"])
         writer.writerow(
             ["301", "Vero kotimaan myynnistä yhteensä", f"{report.get('301', Decimal('0.00')):.2f}"]
@@ -398,7 +402,7 @@ def generate_vat_report_pdf(
         # Group 1
         ("heading", "Vero kotimaan myynneistä verokannoittain", None, "heading"),
         ("301_standard", standard_rate_label, report.get("301_standard", Decimal("0.00")), "tax_due"),
-        ("301_14", "14 %:n vero", report.get("301_14", Decimal("0.00")), "tax_due"),
+        ("301_14", reduced_vat_label(year), report.get("301_14", Decimal("0.00")), "tax_due"),
         ("301_10", "10 %:n vero", report.get("301_10", Decimal("0.00")), "tax_due"),
         ("301", "Vero kotimaan myynnistä yhteensä", report.get("301", Decimal("0.00")), "subtotal"),
         # Group 2
@@ -536,8 +540,8 @@ def generate_vat_report_pdf(
 
         table_data.append([p_code, p_label, p_val])
 
-    # Table columns widths: 50 pt for code, 337 pt for description, 100 pt for amount (Total: 487)
-    table = Table(table_data, colWidths=[70, 317, 100])
+    # Leave room for the longest report code without widening the table.
+    table = Table(table_data, colWidths=[88, 299, 100])
     table.setStyle(TableStyle(t_styles))
     story.append(table)
 

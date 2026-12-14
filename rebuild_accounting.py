@@ -48,7 +48,7 @@ from tax_report import (
     generate_tax_report_csv,
     generate_tax_report_pdf,
 )
-from vat_report import calculate_vat, generate_vat_report_csv, generate_vat_report_pdf
+from vat_report import calculate_vat, generate_vat_report_csv, generate_vat_report_pdf, reduced_vat_label
 
 
 
@@ -2576,7 +2576,7 @@ def main(year=None, finalize=False, force=False):
 
     print("\n# Vero kotimaan myynneistä verokannoittain")
     print(f"301_standard {standard_rate_label}:".ljust(65) + f"{official_vat.get('301_standard', Decimal('0.00')):10.2f} €")
-    print("301_14       14 %:n vero:".ljust(65) + f"{official_vat.get('301_14', Decimal('0.00')):10.2f} €")
+    print(f"301_14       {reduced_vat_label(year)}:".ljust(65) + f"{official_vat.get('301_14', Decimal('0.00')):10.2f} €")
     print("301_10       10 %:n vero:".ljust(65) + f"{official_vat.get('301_10', Decimal('0.00')):10.2f} €")
     print("301          Vero kotimaan myynnistä yhteensä:".ljust(65) + f"{official_vat.get('301', Decimal('0.00')):10.2f} €")
 

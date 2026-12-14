@@ -351,3 +351,38 @@ def test_generate_vat_report_csv_formula_injection_prevention(tmp_path, monkeypa
         for cell in cells:
             # No cell in output should evaluate as unescaped formula
             assert not cell.startswith(("=", "@", "\t"))
+
+
+def _domestic_sale(net, tax, date='01.02.2026', voucher='ML1/26'):
+    return [
+        {'Pvm': date, 'Tosite': voucher, 'Tili': '3000 Myynti', 'Kredit': Decimal(net)},
+        {'Pvm': date, 'Tosite': voucher, 'Tili': '2939 Arvonlisäverovelka', 'Kredit': Decimal(tax)},
+    ]
+
+
+def test_ambiguous_small_vat_does_not_change_buckets():
+    for net, vat, bucket in (
+        ('0.16', '0.02', '301_14'),
+        ('0.17', '0.02', '301_10'),
+        ('0.25', '0.03', '301_standard'),
+        ('-0.25', '-0.03', '301_standard'),
+    ):
+        report = calculate_vat(_domestic_sale(net, vat), TEST_CONFIG)
+        assert report[bucket] == report['301'] == Decimal(vat)
+
+
+def test_vat_report_uses_2026_reduced_field_label_in_csv_and_pdf(tmp_path):
+    from pypdf import PdfReader
+    from vat_report import generate_vat_report_csv, generate_vat_report_pdf
+
+    rows = _domestic_sale('100.00', '13.50') + _domestic_sale('100.00', '14.00', voucher='ML2/26')
+    report = calculate_vat(rows, TEST_CONFIG)
+    assert report['301_14'] == Decimal('27.50')
+    for year, rate in [('2025', '14'), ('2026', '13,5')]:
+        csv_path = tmp_path / f'alv_{year}.csv'
+        pdf_path = tmp_path / f'alv_{year}.pdf'
+        generate_vat_report_csv(report, str(csv_path), year)
+        generate_vat_report_pdf(report, str(pdf_path), year)
+        label = f'{rate} %:n vero'
+        assert f'301_14;{label};27.50' in csv_path.read_text()
+        assert label in ''.join(page.extract_text() for page in PdfReader(pdf_path).pages)
