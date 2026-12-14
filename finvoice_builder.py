@@ -149,6 +149,8 @@ def build_finvoice(invoice) -> str:
     _sub(details, "OriginCode", "Original")
     _sub(details, "InvoiceNumber", invoice.invoice_number)
     _sub(details, "InvoiceDate", _fmt_date(invoice.invoice_date), Format="CCYYMMDD")
+    if invoice.buyer_reference:
+        _sub(details, "BuyerReferenceIdentifier", invoice.buyer_reference[:70])
     _sub(details, "RowsTotalVatExcludedAmount", _fmt_amount(invoice.net_total),
          AmountCurrencyIdentifier=currency)
     _sub(details, "InvoiceTotalVatExcludedAmount", _fmt_amount(invoice.net_total),

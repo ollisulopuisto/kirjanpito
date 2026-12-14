@@ -1516,6 +1516,7 @@ class SalesClientModal(ModalScreen):
         ("client-street", "katuosoite", "Katuosoite"),
         ("client-postcode", "postinumero", "Postinumero"),
         ("client-city", "postitoimipaikka", "Postitoimipaikka"),
+        ("client-buyer-ref", "asiakkaan_viite", "Asiakkaan viite laskulle (oletus)"),
     )
 
     def __init__(self, client: dict | None = None):
@@ -2009,6 +2010,11 @@ class SalesInvoiceModal(ModalScreen):
                 placeholder="Huomautus (valinnainen)",
                 id="sales-invoice-note",
             )
+            yield Input(
+                value=template.get("asiakkaan_viite") or "",
+                placeholder="Asiakkaan viite (tyhjä = asiakkaan oletus)",
+                id="sales-invoice-buyer-ref",
+            )
             yield Static("", id="sales-invoice-status")
             yield Horizontal(
                 Button("Luo lasku", id="btn-sales-invoice-create", variant="primary"),
@@ -2167,6 +2173,7 @@ class SalesInvoiceModal(ModalScreen):
             "paiva": self.query_one("#sales-invoice-date", Input).value.strip(),
             "maksuaika_paivia": self.query_one("#sales-invoice-due-days", Input).value.strip(),
             "huomautus": self.query_one("#sales-invoice-note", Input).value.strip() or None,
+            "asiakkaan_viite": (self.query_one("#sales-invoice-buyer-ref", Input).value or "").strip() or None,
             "rivit": [{key: line.get(key, "") for key in LINE_FIELDS} for line in self.invoice_rows],
         }
         try:
@@ -2200,6 +2207,7 @@ class SalesInvoiceModal(ModalScreen):
                 "paiva": self.query_one("#sales-invoice-date", Input).value.strip(),
                 "maksuaika_paivia": due_days,
                 "huomautus": self.query_one("#sales-invoice-note", Input).value.strip() or None,
+                "asiakkaan_viite": (self.query_one("#sales-invoice-buyer-ref", Input).value or "").strip() or None,
                 "rivit": [
                     {key: line.get(key, "") for key in LINE_FIELDS}
                     for line in self.invoice_rows

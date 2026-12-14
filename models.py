@@ -179,6 +179,9 @@ class SalesInvoice(BaseModel):
     buyer_postcode: str | None = None
     buyer_city: str | None = None
     buyer_country_code: str = "FI"
+    # Asiakkaan viite (Finvoice BuyerReferenceIdentifier, EN 16931 BT-10),
+    # esim. tilaajan nimi tai kustannuspaikka, jolle lasku ohjataan.
+    buyer_reference: str | None = None
 
     reference_number: str | None = None
     currency: str = "EUR"
