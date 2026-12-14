@@ -163,7 +163,9 @@ def calculate_vat(journal_rows, config):
                         ratio - Decimal("0.24")
                     ) < Decimal("0.02"):
                         report["301_standard"] += vat_payable_kred
-                    elif abs(ratio - Decimal("0.14")) < Decimal("0.02"):
+                    elif Decimal("0.12") <= ratio < Decimal("0.16"):
+                        # 14 % ja 13,5 % (2026-): 0,12 kuuluu tänne, ettei pyöristetty
+                        # 13,5 %:n pikkumyynti valu yleiskantaan; 10 %:n alue pysyy ennallaan.
                         report["301_14"] += vat_payable_kred
                     elif abs(ratio - Decimal("0.10")) < Decimal("0.02"):
                         report["301_10"] += vat_payable_kred
@@ -202,12 +204,23 @@ def calculate_vat(journal_rows, config):
     return report
 
 
+def _year_key(year="2025") -> str:
+    return str(year or "2025").strip()[:4]
+
+
+def standard_vat_rate_label(year="2025") -> str:
+    return "24 %:n vero" if _year_key(year) < "2025" else "25,5 %:n vero"
+
+
+def reduced_14_vat_rate_label(year="2025") -> str:
+    return "14 %:n vero" if _year_key(year) < "2026" else "13,5 %:n vero"
+
+
 def generate_vat_report_csv(report, filepath, year="2025"):
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
 
-    standard_rate_label = "25,5 %:n vero"
-    if str(year) < "2025":
-        standard_rate_label = "24 %:n vero"
+    standard_rate_label = standard_vat_rate_label(year)
+    reduced_14_label = reduced_14_vat_rate_label(year)
 
     with open(filepath, mode="w", encoding="utf-8", newline="") as f:
         # csv_safety.escape_row estää solujen tulkitsemisen kaavoiksi taulukkolaskennassa.
@@ -223,7 +236,7 @@ def generate_vat_report_csv(report, filepath, year="2025"):
         writer.writerow(
             ["301_standard", standard_rate_label, f"{report.get('301_standard', Decimal('0.00')):.2f}"]
         )
-        writer.writerow(["301_14", "14 %:n vero", f"{report.get('301_14', Decimal('0.00')):.2f}"])
+        writer.writerow(["301_14", reduced_14_label, f"{report.get('301_14', Decimal('0.00')):.2f}"])
         writer.writerow(["301_10", "10 %:n vero", f"{report.get('301_10', Decimal('0.00')):.2f}"])
         writer.writerow(
             ["301", "Vero kotimaan myynnistä yhteensä", f"{report.get('301', Decimal('0.00')):.2f}"]
@@ -389,16 +402,15 @@ def generate_vat_report_pdf(
     story.append(Paragraph("<br/>".join(meta_lines), meta_style))
     story.append(Spacer(1, 10))
 
-    standard_rate_label = "25,5 %:n vero"
-    if str(year) < "2025":
-        standard_rate_label = "24 %:n vero"
+    standard_rate_label = standard_vat_rate_label(year)
+    reduced_14_label = reduced_14_vat_rate_label(year)
 
     # Table rows
     rows = [
         # Group 1
         ("heading", "Vero kotimaan myynneistä verokannoittain", None, "heading"),
         ("301_standard", standard_rate_label, report.get("301_standard", Decimal("0.00")), "tax_due"),
-        ("301_14", "14 %:n vero", report.get("301_14", Decimal("0.00")), "tax_due"),
+        ("301_14", reduced_14_label, report.get("301_14", Decimal("0.00")), "tax_due"),
         ("301_10", "10 %:n vero", report.get("301_10", Decimal("0.00")), "tax_due"),
         ("301", "Vero kotimaan myynnistä yhteensä", report.get("301", Decimal("0.00")), "subtotal"),
         # Group 2

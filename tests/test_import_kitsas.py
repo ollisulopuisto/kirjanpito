@@ -26,7 +26,7 @@ def _workspace(tmp_path, monkeypatch):
     """Ohjaa skriptin työtilan tmp-hakemistoon, ei repositorioon."""
     app_dir = tmp_path / "workspace"
     app_dir.mkdir(exist_ok=True)
-    monkeypatch.setattr(import_kitsas, "__file__", str(app_dir / "import_kitsas.py"))
+    monkeypatch.setenv("KIRJANPITO_ROOT", str(app_dir))
     return app_dir
 
 

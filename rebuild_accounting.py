@@ -35,6 +35,7 @@ from paths import (
 from paths import (
     normalize_path,
     project_root,
+    template_path,
 )
 from reports import (
     export_journal_pdf,
@@ -43,14 +44,18 @@ from reports import (
     export_reports,
 )
 from tax_report import (
-    shareholder_lines,
     calculate_tax_report,
     generate_tax_report_csv,
     generate_tax_report_pdf,
+    shareholder_lines,
 )
-from vat_report import calculate_vat, generate_vat_report_csv, generate_vat_report_pdf
-
-
+from vat_report import (
+    calculate_vat,
+    generate_vat_report_csv,
+    generate_vat_report_pdf,
+    reduced_14_vat_rate_label,
+    standard_vat_rate_label,
+)
 
 # Pankkitiliä koskevan korjaustositteen etuliite (säilyy rebuildissa).
 CORRECTION_PREFIX = "KO"
@@ -81,7 +86,7 @@ def get_tili_num(r):
 
 def load_chart_of_accounts(root_dir):
     accounts = {}
-    tilikartta_path = normalize_path(os.path.join(root_dir, "tilikartta.csv"))
+    tilikartta_path = template_path(root_dir, "tilikartta.csv")
     if not os.path.exists(tilikartta_path):
         return accounts
     with open(tilikartta_path, "r", encoding="utf-8") as f:
@@ -2570,13 +2575,12 @@ def main(year=None, finalize=False, force=False):
     print(
         f"\n================ YEARLY VAT RETURN (ALV-ILMOITUS) {year} ================"
     )
-    standard_rate_label = "25,5 %:n vero"
-    if str(year) < "2025":
-        standard_rate_label = "24 %:n vero"
+    standard_rate_label = standard_vat_rate_label(year)
+    reduced_14_label = reduced_14_vat_rate_label(year)
 
     print("\n# Vero kotimaan myynneistä verokannoittain")
     print(f"301_standard {standard_rate_label}:".ljust(65) + f"{official_vat.get('301_standard', Decimal('0.00')):10.2f} €")
-    print("301_14       14 %:n vero:".ljust(65) + f"{official_vat.get('301_14', Decimal('0.00')):10.2f} €")
+    print(f"301_14       {reduced_14_label}:".ljust(65) + f"{official_vat.get('301_14', Decimal('0.00')):10.2f} €")
     print("301_10       10 %:n vero:".ljust(65) + f"{official_vat.get('301_10', Decimal('0.00')):10.2f} €")
     print("301          Vero kotimaan myynnistä yhteensä:".ljust(65) + f"{official_vat.get('301', Decimal('0.00')):10.2f} €")
 

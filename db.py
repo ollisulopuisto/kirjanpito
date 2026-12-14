@@ -1,17 +1,15 @@
-import os
 import sqlite3
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
+import paths
 from journal_order import date_key, entry_key
 
 
 def init_db(db_path: str | None = None) -> None:
     if db_path is None:
-        db_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "accounting.db"
-        )
+        db_path = paths.db_path()
 
     conn = sqlite3.connect(db_path)
     try:
@@ -66,9 +64,7 @@ def insert_voucher_and_entries(
     db_path: str, year: str, tosite: str, entries: list[dict[str, Any]]
 ) -> None:
     if db_path is None:
-        db_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "accounting.db"
-        )
+        db_path = paths.db_path()
 
     conn = sqlite3.connect(db_path)
     try:
@@ -111,9 +107,7 @@ def insert_voucher_and_entries(
 
 def get_active_journal_entries(db_path: str, year: str) -> list[dict[str, Any]]:
     if db_path is None:
-        db_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "accounting.db"
-        )
+        db_path = paths.db_path()
 
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -144,9 +138,7 @@ def get_active_journal_entries(db_path: str, year: str) -> list[dict[str, Any]]:
 
 def soft_delete_voucher(db_path: str, year: str, tosite: str) -> None:
     if db_path is None:
-        db_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "accounting.db"
-        )
+        db_path = paths.db_path()
 
     conn = sqlite3.connect(db_path)
     try:
@@ -165,9 +157,7 @@ def soft_delete_voucher(db_path: str, year: str, tosite: str) -> None:
 
 def restore_voucher(db_path: str, year: str, tosite: str) -> None:
     if db_path is None:
-        db_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "accounting.db"
-        )
+        db_path = paths.db_path()
 
     conn = sqlite3.connect(db_path)
     try:
@@ -182,9 +172,7 @@ def restore_voucher(db_path: str, year: str, tosite: str) -> None:
 
 def get_deleted_vouchers(db_path: str, year: str) -> list[dict[str, Any]]:
     if db_path is None:
-        db_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "accounting.db"
-        )
+        db_path = paths.db_path()
 
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
@@ -256,9 +244,7 @@ def get_active_ledger_entries(
 
 def get_voucher_entries(db_path: str, year: str, tosite: str) -> list[dict[str, Any]]:
     if db_path is None:
-        db_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "accounting.db"
-        )
+        db_path = paths.db_path()
 
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row

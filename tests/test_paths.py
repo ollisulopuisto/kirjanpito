@@ -8,15 +8,25 @@ import paths
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def test_project_root_defaults_to_repo_dir(monkeypatch):
+def test_project_root_defaults_to_user_config_not_repo_dir(monkeypatch, tmp_path):
     monkeypatch.delenv(paths.ENV_ROOT, raising=False)
-    assert paths.project_root() == REPO_DIR
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    assert paths.project_root() == str(tmp_path / "kirjanpito")
+    assert paths.project_root() != REPO_DIR
 
 
 def test_project_root_is_independent_of_cwd(monkeypatch, tmp_path):
     monkeypatch.delenv(paths.ENV_ROOT, raising=False)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "cfg"))
     monkeypatch.chdir(tmp_path)
-    assert paths.project_root() == REPO_DIR
+    assert paths.project_root() == str(tmp_path / "cfg" / "kirjanpito")
+
+
+def test_shipped_templates_are_read_from_the_code_when_the_data_root_has_none(monkeypatch, tmp_path):
+    monkeypatch.setenv(paths.ENV_ROOT, str(tmp_path))
+    assert paths.tilikartta_path() == paths.normalize_path(os.path.join(REPO_DIR, "tilikartta.csv"))
+    (tmp_path / "tilikartta.csv").write_text("1910;Pankki\n", encoding="utf-8")
+    assert paths.tilikartta_path() == str(tmp_path / "tilikartta.csv")
 
 
 def test_project_root_env_override(monkeypatch, tmp_path):
@@ -51,6 +61,7 @@ def test_derived_paths_follow_root(monkeypatch, tmp_path):
     monkeypatch.setenv(paths.ENV_ROOT, str(tmp_path))
 
     assert paths.db_path() == str(tmp_path / "accounting.db")
+    (tmp_path / "tilikartta.csv").write_text("", encoding="utf-8")
     assert paths.tilikartta_path() == str(tmp_path / "tilikartta.csv")
     assert paths.rebuild_config_path() == str(tmp_path / "rebuild_config.json")
     assert paths.data_dir("2025") == str(tmp_path / "2025")

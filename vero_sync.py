@@ -16,6 +16,8 @@ import os
 import sys
 from datetime import date
 
+from paths import rebuild_config_path
+
 
 def _client():
     from config import get_secret, load_dotenv
@@ -26,7 +28,7 @@ def _client():
     cert = None
     if env != "sandbox":
         cert = tuple(os.path.expanduser(get_secret(v)) for v in ("VERO_CERT_PATH", "VERO_KEY_PATH"))
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rebuild_config.json"), encoding="utf-8") as f:
+    with open(rebuild_config_path(), encoding="utf-8") as f:
         business_id = json.load(f).get("business_id")
     return VeroClient(
         business_id,
@@ -106,7 +108,7 @@ def _verify_withholding():
 def _vat_periods(year):
     from vero_client import VAT_FREQUENCIES
 
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "rebuild_config.json"), encoding="utf-8") as f:
+    with open(rebuild_config_path(), encoding="utf-8") as f:
         configured = json.load(f).get("alv_kausi")
     with _client() as c:
         periods = c.get_vat_periods(year)

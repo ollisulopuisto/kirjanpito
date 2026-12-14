@@ -39,7 +39,7 @@ from textual.widgets.data_table import CellDoesNotExist
 from journal_order import date_key, entry_key
 from logic import Tasmauttaja
 from main import load_all_data
-from paths import ENV_RECEIPTS, normalize_path, project_root
+from paths import ENV_RECEIPTS, normalize_path, project_root, template_path
 
 dir_path = project_root()
 
@@ -70,7 +70,7 @@ for arg in sys.argv:
 def load_chart_of_accounts():
     """Lataa tilikartan tilinumerot ja nimet."""
     accounts = {}
-    tilikartta_path = os.path.join(dir_path, "tilikartta.csv")
+    tilikartta_path = template_path(dir_path, "tilikartta.csv")
     if not os.path.exists(tilikartta_path):
         return accounts
     with open(tilikartta_path, "r", encoding="utf-8") as f:

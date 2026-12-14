@@ -21,6 +21,7 @@ arvoinen.
 
 import hashlib
 import os
+import tempfile
 
 import pytest
 
@@ -51,8 +52,34 @@ def _year_dirs(root):
     ]
 
 
+# Oikea datajuuri ennen kuin testit eristävät ympäristön: vartija valvoo
+# sitä, myös kun juuri on asetettu ~/.config/kirjanpito/.env:ssä.
+_REAL_ROOT = project_root()
+# CI-ajureilla (GitHub Actions) XDG_CONFIG_HOME on asetettu valmiiksi; vain
+# testin itse vaihtama arvo saa ohjata juuren.
+_SESSION_XDG = os.environ.get("XDG_CONFIG_HOME")
+def _seed_test_root():
+    """Uusi väliaikainen juuri koodin mukana tulevin pohjin, kuten ennen koodin hakemistossa.
+
+    Joka testille oma: yhteinen juuri vuotaisi testin kirjoittamat tiedostot seuraaville.
+    """
+    import shutil
+
+    root = tempfile.mkdtemp(prefix="kirjanpito-test-root-")
+    code_dir = os.path.dirname(os.path.abspath(__file__))
+    for name, target in (
+        ("tilikartta.csv", "tilikartta.csv"),
+        ("rebuild_config.json", "rebuild_config.json"),
+        ("rebuild_config.example.json", "rebuild_config.json"),
+    ):
+        src, dst = os.path.join(code_dir, name), os.path.join(root, target)
+        if os.path.exists(src) and not os.path.exists(dst):
+            shutil.copyfile(src, dst)
+    return root
+
+
 def watched_paths(root=None):
-    root = root or project_root()
+    root = root or _REAL_ROOT
     paths = [os.path.join(root, "accounting.db")]
     for year_dir in _year_dirs(root):
         paths += [os.path.join(year_dir, name) for name in WATCHED_NAMES]
@@ -120,6 +147,38 @@ def describe_changes(before, after):
 # Sisällön perustaso otetaan kerran istunnon alussa. Testin jälkeen sitä ei
 # voisi enää laskea: tiedosto on jo muuttunut.
 _baseline = {"content": None, "stat": None}
+
+
+@pytest.fixture(autouse=True)
+def ignore_users_data_root():
+    """Käyttäjän ~/.config/kirjanpito/.env:n KIRJANPITO_ROOT ei saa ohjata testejä oikeaan dataan.
+
+    Ilman monkeypatch-fixturea: muuten testin monkeypatch purettaisiin vasta
+    datavartijan jälkeen, ja vartija näkisi testin paikkaaman os.path.existsin.
+    """
+    import paths
+
+    real, real_default = paths._root_from_user_env, paths._default_root
+    # Testi, joka asettaa oman XDG_CONFIG_HOMEn, saa lukea sen. Muuten
+    # oletusjuuri on väliaikainen: ei käyttäjän ~/.config/kirjanpitoa.
+    def test_set_xdg():
+        return os.environ.get("XDG_CONFIG_HOME") not in (None, _SESSION_XDG)
+
+    paths._root_from_user_env = lambda: real() if test_set_xdg() else None
+    test_root = _seed_test_root()
+    # load_dotenv kirjoittaa .env-arvot os.environiin; ilman palautusta
+    # KIRJANPITO_ROOT vuotaisi seuraaviin testeihin ja osoittaisi oikeaan dataan.
+    saved_env = dict(os.environ)
+    for key in ("KIRJANPITO_ROOT", "KIRJANPITO_KUITIT"):
+        os.environ.pop(key, None)
+    paths._default_root = lambda: real_default() if test_set_xdg() else test_root
+    yield
+    paths._root_from_user_env, paths._default_root = real, real_default
+    os.environ.clear()
+    os.environ.update(saved_env)
+    import shutil
+
+    shutil.rmtree(test_root, ignore_errors=True)
 
 
 @pytest.fixture(autouse=True)

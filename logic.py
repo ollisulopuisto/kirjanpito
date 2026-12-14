@@ -325,9 +325,9 @@ class Tasmauttaja:
 
         # Omat pankkitilit ovat aina sallittuja vastatilejä (sisäiset siirrot).
         sallitut_vastatilit = {1701, 2801, 1705, 2901, 2939, 1777, 2189}
-        config_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "rebuild_config.json"
-        )
+        from paths import rebuild_config_path
+
+        config_path = rebuild_config_path()
         if os.path.exists(config_path):
             with open(config_path, "r", encoding="utf-8") as f:
                 config = json.load(f)
