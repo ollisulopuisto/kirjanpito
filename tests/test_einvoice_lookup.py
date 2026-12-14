@@ -100,3 +100,97 @@ def test_unknown_company_returns_nothing_but_the_id():
     result = lookup.lookup_client("1234567-1", http=http)
 
     assert result == {"asiakas": {"y_tunnus": "1234567-1"}, "verkkolaskuosoitteet": [], "virheet": []}
+
+
+def test_ytj_registers_parses_active_entries_and_ignores_erroneous_or_non_vat():
+    from datetime import date
+
+    ytj = {
+        "totalResults": 1,
+        "companies": [{
+            "businessId": {"value": "1234567-1"},
+            "registeredEntries": [
+                {
+                    "register": "1", "type": "1", "registrationDate": "2015-01-12",
+                    "descriptions": [{"languageCode": "2", "description": "Registrerad"},
+                                     {"languageCode": "1", "description": "Rekisterissä"}],
+                },
+                {
+                    "register": "5", "type": "55", "registrationDate": "2015-02-01",
+                    "descriptions": [{"languageCode": "1", "description": "Rekisterissä"}],
+                },
+                {
+                    "register": "6", "type": "35", "registrationDate": "2015-01-12",
+                    "descriptions": [{"languageCode": "1", "description": "Ei katso olevansa alv-velvollinen"}],
+                },
+                {
+                    "register": "6", "type": "80", "registrationDate": "2016-01-01",
+                    "descriptions": [{"languageCode": "1", "description": "Liiketoiminnasta arvonlisäverovelvollinen"}],
+                },
+                {
+                    "register": "7", "type": "41", "registrationDate": "2016-03-01", "endDate": "2018-06-30",
+                    "descriptions": [{"languageCode": "1", "description": "Rekisterissä"}],
+                },
+                {
+                    "register": "7", "type": "99", "registrationDate": "2019-01-01",
+                    "descriptions": [{"languageCode": "1", "description": "Aiheeton rivi"}],
+                },
+            ],
+        }],
+    }
+    http, _ = client(ytj=ytj)
+
+    regs = lookup.ytj_registers("FI12345671", http=http, on_date=date(2026, 12, 14))
+
+    assert regs == {
+        "kaupparekisteri": {"voimassa": True, "alkaen": "2015-01-12", "kuvaus": "Rekisterissä"},
+        "ennakkoperintarekisteri": {"voimassa": True, "alkaen": "2015-02-01", "kuvaus": "Rekisterissä"},
+        "alv_rekisteri": {
+            "voimassa": True,
+            "alkaen": "2016-01-01",
+            "kuvaus": "Liiketoiminnasta arvonlisäverovelvollinen",
+        },
+        "tyonantajarekisteri": {"voimassa": False, "alkaen": None, "kuvaus": None},
+    }
+    # Inclusive date boundaries on start/end dates, and non-VAT code 6_35 stays False in 2015
+    regs_2015 = lookup.ytj_registers("1234567-1", http=http, on_date="2015-12-31")
+    assert regs_2015["alv_rekisteri"] == {"voimassa": False, "alkaen": None, "kuvaus": None}
+    regs_end = lookup.ytj_registers("1234567-1", http=http, on_date=date(2018, 6, 30))
+    assert regs_end["tyonantajarekisteri"]["voimassa"] is True
+
+
+def test_ytj_registers_distinguishes_unknown_company_from_failures():
+    from datetime import date
+
+    http_empty, _ = client(ytj={"totalResults": 0, "companies": []})
+    assert lookup.ytj_registers("1234567-1", http=http_empty, on_date=date(2026, 12, 14)) is None
+
+    http_down, _ = client(fail=("avoindata.prh.fi",))
+    with pytest.raises(lookup.ClientLookupError):
+        lookup.ytj_registers("1234567-1", http=http_down)
+
+    http_bad, seen = client()
+    with pytest.raises(lookup.ClientLookupError):
+        lookup.ytj_registers("1234567-9", http=http_bad)
+    assert seen == []
+
+
+@pytest.mark.parametrize("bad_ytj", [
+    {"totalResults": 1, "companies": []},
+    {"totalResults": 1, "companies": [{"businessId": {"value": "7654321-0"}, "registeredEntries": []}]},
+    {"companies": "not-a-list"},
+    {"totalResults": 1, "companies": [{"registeredEntries": []}]},
+    {"companies": [{"businessId": {"value": "1234567-1"}, "registeredEntries": [
+        {"register": "7", "type": "777", "registrationDate": "2020-01-01"},
+    ]}]},
+    {"companies": [{"businessId": {"value": "1234567-1"}, "registeredEntries": [
+        {"register": "5", "type": "55"},
+    ]}]},
+    {"companies": [{"businessId": {"value": "1234567-1"}, "registeredEntries": [
+        {"register": "5", "type": "55", "registrationDate": "2022-05-01", "endDate": "2022-04-30"},
+    ]}]},
+])
+def test_ytj_registers_fails_closed_on_malformed_or_unknown_entries(bad_ytj):
+    http, _ = client(ytj=bad_ytj)
+    with pytest.raises(lookup.ClientLookupError):
+        lookup.ytj_registers("1234567-1", http=http, on_date="2026-12-14")

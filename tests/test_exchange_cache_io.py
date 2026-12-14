@@ -13,11 +13,11 @@ XML = b'<Envelope xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref"><Cu
 
 @pytest.fixture
 def cache(tmp_path, monkeypatch):
-    monkeypatch.setattr(exchange, '__file__', str(tmp_path / 'exchange.py'))
+    monkeypatch.setenv('XDG_CACHE_HOME', str(tmp_path))
     monkeypatch.setattr(exchange, 'sys', SimpleNamespace(modules={}))
     monkeypatch.setattr(exchange, 'os', SimpleNamespace(path=exchange.os.path, makedirs=exchange.os.makedirs, environ={}))
     monkeypatch.setattr(exchange, '_PARSED', {'key': None, 'rates': None, 'dates': None})
-    directory = tmp_path / '.cache'
+    directory = tmp_path / 'kirjanpito'
     directory.mkdir()
     return directory / 'eurofxref-hist.xml'
 

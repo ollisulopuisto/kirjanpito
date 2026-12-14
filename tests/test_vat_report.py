@@ -318,7 +318,65 @@ def test_generate_vat_report_csv(tmp_path):
         content_2024 = f.read()
 
     assert "25,5 %:n vero" in content_2025
+    assert "14 %:n vero" in content_2025
     assert "24 %:n vero" in content_2024
+    assert "14 %:n vero" in content_2024
+
+    csv_path_2026 = tmp_path / "alv_2026.csv"
+    generate_vat_report_csv(report, str(csv_path_2026), "2026")
+    content_2026 = csv_path_2026.read_text(encoding="utf-8")
+    assert "25,5 %:n vero" in content_2026
+    assert "13,5 %:n vero" in content_2026
+    assert "14 %:n vero" not in content_2026
+
+
+def test_vat_domestic_sales_reduced_13_5_and_10_boundaries():
+    # 1) Exact 13.5% sale (100.00 net + 13.50 VAT)
+    # 2) Small rounded 13.5% sale (0.25 net * 0.135 = 0.03375 -> 0.03 VAT, ratio = 0.12)
+    # 3) Rounded 10% sale (0.35 net * 0.10 = 0.035 -> 0.04 VAT, ratio = 0.1143 -> stays 301_10)
+    journal_rows = [
+        {"Pvm": "10.03.2026", "Tosite": "ML1/26", "Tili": "1910 Pankkitili 1", "Selite": "Kirjamyynti", "Debet": Decimal("113.50"), "Kredit": Decimal("0.00")},
+        {"Pvm": "10.03.2026", "Tosite": "ML1/26", "Tili": "3000 Myynti", "Selite": "Kirjamyynti", "Debet": Decimal("0.00"), "Kredit": Decimal("100.00")},
+        {"Pvm": "10.03.2026", "Tosite": "ML1/26", "Tili": "2939 Arvonlisäverovelka", "Selite": "Kirjamyynti", "Debet": Decimal("0.00"), "Kredit": Decimal("13.50")},
+        {"Pvm": "11.03.2026", "Tosite": "ML2/26", "Tili": "1910 Pankkitili 1", "Selite": "Pikkumyynti 13,5 %", "Debet": Decimal("0.28"), "Kredit": Decimal("0.00")},
+        {"Pvm": "11.03.2026", "Tosite": "ML2/26", "Tili": "3000 Myynti", "Selite": "Pikkumyynti 13,5 %", "Debet": Decimal("0.00"), "Kredit": Decimal("0.25")},
+        {"Pvm": "11.03.2026", "Tosite": "ML2/26", "Tili": "2939 Arvonlisäverovelka", "Selite": "Pikkumyynti 13,5 %", "Debet": Decimal("0.00"), "Kredit": Decimal("0.03")},
+        {"Pvm": "12.03.2026", "Tosite": "ML3/26", "Tili": "1910 Pankkitili 1", "Selite": "Lehtimyynti 10 %", "Debet": Decimal("0.39"), "Kredit": Decimal("0.00")},
+        {"Pvm": "12.03.2026", "Tosite": "ML3/26", "Tili": "3000 Myynti", "Selite": "Lehtimyynti 10 %", "Debet": Decimal("0.00"), "Kredit": Decimal("0.35")},
+        {"Pvm": "12.03.2026", "Tosite": "ML3/26", "Tili": "2939 Arvonlisäverovelka", "Selite": "Lehtimyynti 10 %", "Debet": Decimal("0.00"), "Kredit": Decimal("0.04")},
+        # 4) Rounded 10% sale (0.17 net * 0.10 = 0.017 -> 0.02 VAT, ratio = 0.1176 -> stays 301_10)
+        {"Pvm": "13.03.2026", "Tosite": "ML4/26", "Tili": "1910 Pankkitili 1", "Selite": "Lehtimyynti 10 %", "Debet": Decimal("0.19"), "Kredit": Decimal("0.00")},
+        {"Pvm": "13.03.2026", "Tosite": "ML4/26", "Tili": "3000 Myynti", "Selite": "Lehtimyynti 10 %", "Debet": Decimal("0.00"), "Kredit": Decimal("0.17")},
+        {"Pvm": "13.03.2026", "Tosite": "ML4/26", "Tili": "2939 Arvonlisäverovelka", "Selite": "Lehtimyynti 10 %", "Debet": Decimal("0.00"), "Kredit": Decimal("0.02")},
+    ]
+    report = calculate_vat(journal_rows, TEST_CONFIG)
+    assert report["301_standard"] == Decimal("0.00")
+    assert report["301_14"] == Decimal("13.53")
+    assert report["301_10"] == Decimal("0.06")
+    assert report["301"] == Decimal("13.59")
+
+
+def test_generate_vat_report_pdf_uses_2026_reduced_rate_label(tmp_path):
+    from pypdf import PdfReader
+
+    from vat_report import generate_vat_report_pdf, reduced_14_vat_rate_label
+
+    pdf_2025 = tmp_path / "alv_2025.pdf"
+    pdf_2026 = tmp_path / "alv_2026.pdf"
+    report = {"301_14": Decimal("13.50"), "301": Decimal("13.50"), "308": Decimal("13.50")}
+
+    generate_vat_report_pdf(report, str(pdf_2025), "2025", "Malli Yritys Oy", "1234567-8")
+    generate_vat_report_pdf(report, str(pdf_2026), 2026, "Malli Yritys Oy", "1234567-8")
+
+    text_2025 = "\n".join(p.extract_text() for p in PdfReader(str(pdf_2025)).pages)
+    text_2026 = "\n".join(p.extract_text() for p in PdfReader(str(pdf_2026)).pages)
+
+    assert "14 %:n vero" in text_2025
+    assert "13,5 %:n vero" in text_2026
+    assert "14 %:n vero" not in text_2026
+    assert reduced_14_vat_rate_label(2025) == "14 %:n vero"
+    assert reduced_14_vat_rate_label(2026) == "13,5 %:n vero"
+    assert reduced_14_vat_rate_label("2026-03") == "13,5 %:n vero"
 
 
 def test_generate_vat_report_csv_formula_injection_prevention(tmp_path, monkeypatch):

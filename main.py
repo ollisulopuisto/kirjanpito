@@ -11,6 +11,7 @@ from paths import (
     find_statements,
     normalize_path,
     root_for_data_dir,
+    template_path,
 )
 
 
@@ -46,7 +47,7 @@ def _load_local_data(
 
     # Load chart of accounts
     chart = {}
-    tilikartta_path = normalize_path(os.path.join(root_dir, "tilikartta.csv"))
+    tilikartta_path = template_path(root_dir, "tilikartta.csv")
     if os.path.exists(tilikartta_path):
         with open(tilikartta_path, "r", encoding="utf-8") as f:
             first_line = f.readline()

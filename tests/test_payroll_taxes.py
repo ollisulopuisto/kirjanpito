@@ -30,6 +30,20 @@ def test_due_date_on_weekend_moves_to_monday():
     assert m.pay_due == dt.date(2026, 9, 14)
 
 
+def test_due_date_skips_finnish_bank_holidays():
+    # 5.1.2025 sunnuntai -> 6.1.2025 maanantai on loppiainen -> tiistai 7.1.2025
+    assert pt.PayrollMonth(2024, 12).report_due == dt.date(2025, 1, 7)
+    # 5.4.2026 pääsiäissunnuntai -> 6.4.2026 2. pääsiäispäivä -> tiistai 7.4.2026
+    assert pt.PayrollMonth(2026, 3).report_due == dt.date(2026, 4, 7)
+    # 5.5.2016 torstai on helatorstai (arkipyhä ilman viikonloppua) -> perjantai 6.5.2016
+    assert pt.PayrollMonth(2016, 4).report_due == dt.date(2016, 5, 6)
+    # 12.4.2020 pääsiäissunnuntai -> 13.4.2020 2. pääsiäispäivä -> tiistai 14.4.2020
+    m = pt.months([salary("2020-03-15")])
+    assert m[0].pay_due == dt.date(2020, 4, 14)
+    assert pt.clearing_vouchers(m, 2020, dt.date(2020, 4, 13)) == []
+    assert {r["Pvm"] for r in pt.clearing_vouchers(m, 2020, dt.date(2020, 4, 14))} == {"14.04.2020"}
+
+
 def test_payer_summary_marks_month_reported():
     items = pt.months([salary("2026-12-07"), {"type": "erillisilmoitus", "month": "2026-12", "sent": True}])
     assert items[0].report_sent
