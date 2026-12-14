@@ -4,6 +4,7 @@ import os
 from decimal import Decimal
 
 from csv_safety import escape_row
+from vat_rate_review import RATE_FIELDS, possible_vat_rates, verified_allocation
 
 
 def get_tili_num(row):
@@ -57,7 +58,7 @@ def resolve_vat_category(desc, account_num, config):
         return "noneu_service"
 
 
-def calculate_vat(journal_rows, config):
+def calculate_vat(journal_rows, config, *, review=None, verified_splits=None):
     import bank_accounts
 
     # Rahatilit eivät ole käännetyn verotuksen veropohjaa.
@@ -91,6 +92,7 @@ def calculate_vat(journal_rows, config):
         "320": Decimal("0.00"),
     }
 
+    remaining_evidence = set(verified_splits or {})
     for tosite, rows in vouchers.items():
         if tosite.startswith("AS"):
             continue
@@ -157,20 +159,40 @@ def calculate_vat(journal_rows, config):
             )
 
             if vat_payable_kred != Decimal("0.00"):
-                if sales_kred != Decimal("0.00"):
+                bucket = "301_standard"
+                if sales_kred:
                     ratio = vat_payable_kred / sales_kred
                     if abs(ratio - Decimal("0.255")) < Decimal("0.02") or abs(
                         ratio - Decimal("0.24")
                     ) < Decimal("0.02"):
-                        report["301_standard"] += vat_payable_kred
+                        pass
                     elif abs(ratio - Decimal("0.14")) < Decimal("0.02"):
-                        report["301_14"] += vat_payable_kred
+                        bucket = "301_14"
                     elif abs(ratio - Decimal("0.10")) < Decimal("0.02"):
-                        report["301_10"] += vat_payable_kred
-                    else:
-                        report["301_standard"] += vat_payable_kred
+                        bucket = "301_10"
+
+                dates = {r.get("Pvm", "") for r in rows}
+                supplied = verified_splits is not None and tosite in verified_splits
+                split = None
+                if supplied:
+                    remaining_evidence.discard(tosite)
+                if supplied and sales_kred:
+                    split = verified_allocation(verified_splits[tosite], dates, sales_kred, vat_payable_kred)
+                if split is not None:
+                    for field, amount in split:
+                        report[field] += amount
                 else:
-                    report["301_standard"] += vat_payable_kred
+                    report[bucket] += vat_payable_kred
+                    if review is not None and (sales_kred or supplied):
+                        possible = possible_vat_rates(sales_kred, vat_payable_kred)
+                        if supplied or len(sales_rows) > 1 or len(possible) != 1 or RATE_FIELDS[possible[0]] != bucket:
+                            reason = ("Lähde-erittely ei täsmää" if supplied
+                                      else "Useita myyntirivejä, tarkista lähde-erittely" if len(sales_rows) > 1
+                                      else "Useita mahdollisia verokantoja" if len(possible) > 1
+                                      else "Yhtä täsmäävää verokantaa ei voitu vahvistaa")
+                            review.append((tosite, ", ".join(sorted(str(day) for day in dates)),
+                                           str(sales_kred), str(vat_payable_kred), bucket,
+                                           ", ".join(possible), reason))
 
                 report["301"] += vat_payable_kred
 
@@ -189,6 +211,10 @@ def calculate_vat(journal_rows, config):
                         report["319"] += val
                     else:
                         report["309"] += val
+
+    if review is not None:
+        for tosite in sorted(remaining_evidence):
+            review.append((tosite, "", "", "", "", "", "Ei vastaavaa verollista kotimaan myyntiä"))
 
     # Calculate 308: Payable VAT / Refundable VAT
     report["308"] = (
