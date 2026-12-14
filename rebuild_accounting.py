@@ -3007,11 +3007,17 @@ def main(year=None, finalize=False, force=False):
                     expense_vids.add(e.voucher_id)
 
             raw_missing = t_obj.etsi_puuttuvat_pdf_tositteet(year_dir)
+            # Viennit, joille kuittia ei tarvita (siirrot, viranomaiset,
+            # kulukorvaukset). Yhtiökohtaiset lisäykset konfiguraatiossa:
+            # "puuttuvat_kuitit_ohita": ["osakkaan nimi", "eläkevakuutusyhtiö"].
+            missing_receipt_skip = ["moved ", "verohallinto", "wise charges", "wise assets"] + [
+                str(k).lower() for k in config.get("puuttuvat_kuitit_ohita", [])
+            ]
             filtered_missing = []
             for item in raw_missing:
                 vid, pvm, amt, desc = item
                 d_lower = desc.lower()
-                if any(k in d_lower for k in ["moved ", "verohallinto", "wise charges", "wise assets", "olli aleksi sulopuisto", "varma", "ilmarinen"]):
+                if any(k in d_lower for k in missing_receipt_skip):
                     continue
                 if vid in expense_vids:
                     acc_info = ""
