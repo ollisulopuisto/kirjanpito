@@ -1,7 +1,7 @@
 import collections
 import csv
 import os
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from csv_safety import escape_row
 
@@ -56,6 +56,46 @@ def resolve_vat_category(desc, account_num, config):
     else:
         return "noneu_service"
 
+
+
+_DOMESTIC_VAT_RATES = (
+    (Decimal("0.255"), "301_standard"),
+    (Decimal("0.24"), "301_standard"),
+    (Decimal("0.14"), "301_14"),
+    (Decimal("0.135"), "301_14"),
+    (Decimal("0.10"), "301_10"),
+)
+
+
+def _domestic_vat_field(net, vat):
+    ratio = vat / net
+    legacy_field = next(
+        (field for rate, field in _DOMESTIC_VAT_RATES if rate != Decimal("0.135")
+         and abs(ratio - rate) < Decimal("0.02")),
+        "301_standard",
+    )
+    # Journal amounts have already been rounded to cents. On a small sale the
+    # ratio can otherwise miss the correct band, including on credit notes.
+    matches = [
+        (abs(net * rate - vat), field)
+        for rate, field in _DOMESTIC_VAT_RATES
+        if (net * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == vat
+    ]
+    # Keep a compatible existing bucket, especially 10% on small sales.
+    # Only rescue the reduced bucket from a standard fallback that cannot
+    # produce the recorded cents. Without a match keep the legacy heuristic.
+    if legacy_field == "301_standard" and matches and not any(
+        field == legacy_field for _, field in matches
+    ):
+        nearest = min(distance for distance, _ in matches)
+        if {field for distance, field in matches if distance == nearest} == {"301_14"}:
+            return "301_14"
+    return legacy_field
+
+
+def reduced_vat_label(year):
+    # The same return field covers 14% transactions reported in 2026 too.
+    return "13,5 %:n vero" if str(year) >= "2026" else "14 %:n vero"
 
 def calculate_vat(journal_rows, config):
     import bank_accounts
@@ -158,17 +198,8 @@ def calculate_vat(journal_rows, config):
 
             if vat_payable_kred != Decimal("0.00"):
                 if sales_kred != Decimal("0.00"):
-                    ratio = vat_payable_kred / sales_kred
-                    if abs(ratio - Decimal("0.255")) < Decimal("0.02") or abs(
-                        ratio - Decimal("0.24")
-                    ) < Decimal("0.02"):
-                        report["301_standard"] += vat_payable_kred
-                    elif abs(ratio - Decimal("0.14")) < Decimal("0.02"):
-                        report["301_14"] += vat_payable_kred
-                    elif abs(ratio - Decimal("0.10")) < Decimal("0.02"):
-                        report["301_10"] += vat_payable_kred
-                    else:
-                        report["301_standard"] += vat_payable_kred
+                    field = _domestic_vat_field(sales_kred, vat_payable_kred)
+                    report[field] += vat_payable_kred
                 else:
                     report["301_standard"] += vat_payable_kred
 
@@ -223,7 +254,7 @@ def generate_vat_report_csv(report, filepath, year="2025"):
         writer.writerow(
             ["301_standard", standard_rate_label, f"{report.get('301_standard', Decimal('0.00')):.2f}"]
         )
-        writer.writerow(["301_14", "14 %:n vero", f"{report.get('301_14', Decimal('0.00')):.2f}"])
+        writer.writerow(["301_14", reduced_vat_label(year), f"{report.get('301_14', Decimal('0.00')):.2f}"])
         writer.writerow(["301_10", "10 %:n vero", f"{report.get('301_10', Decimal('0.00')):.2f}"])
         writer.writerow(
             ["301", "Vero kotimaan myynnistä yhteensä", f"{report.get('301', Decimal('0.00')):.2f}"]
@@ -398,7 +429,7 @@ def generate_vat_report_pdf(
         # Group 1
         ("heading", "Vero kotimaan myynneistä verokannoittain", None, "heading"),
         ("301_standard", standard_rate_label, report.get("301_standard", Decimal("0.00")), "tax_due"),
-        ("301_14", "14 %:n vero", report.get("301_14", Decimal("0.00")), "tax_due"),
+        ("301_14", reduced_vat_label(year), report.get("301_14", Decimal("0.00")), "tax_due"),
         ("301_10", "10 %:n vero", report.get("301_10", Decimal("0.00")), "tax_due"),
         ("301", "Vero kotimaan myynnistä yhteensä", report.get("301", Decimal("0.00")), "subtotal"),
         # Group 2
@@ -536,8 +567,8 @@ def generate_vat_report_pdf(
 
         table_data.append([p_code, p_label, p_val])
 
-    # Table columns widths: 50 pt for code, 337 pt for description, 100 pt for amount (Total: 487)
-    table = Table(table_data, colWidths=[70, 317, 100])
+    # Leave room for the longest report code without widening the table.
+    table = Table(table_data, colWidths=[88, 299, 100])
     table.setStyle(TableStyle(t_styles))
     story.append(table)
 
