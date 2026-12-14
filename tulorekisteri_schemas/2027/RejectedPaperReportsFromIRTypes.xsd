@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- edited with XMLSpy v2020 sp1 (x64) (http://www.altova.com) by Verohallinto (Verohallinto) -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:rprfirt="http://www.tulorekisteri.fi/2019/1/RejectedPaperReportsFromIRTypes" xmlns:irct="http://www.tulorekisteri.fi/2017/1/IRCommonTypes" xmlns:smt="http://www.tulorekisteri.fi/2017/1/StatusMessageTypes" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" targetNamespace="http://www.tulorekisteri.fi/2019/1/RejectedPaperReportsFromIRTypes">
+	<xs:import namespace="http://www.tulorekisteri.fi/2017/1/IRCommonTypes" schemaLocation="IRCommonTypes.xsd"/>
+	<xs:import namespace="http://www.tulorekisteri.fi/2017/1/StatusMessageTypes" schemaLocation="StatusMessageTypes.xsd"/>
+	<xs:import namespace="http://www.w3.org/2000/09/xmldsig#" schemaLocation="xmldsig-core-schema.xsd"/>
+	<xs:complexType name="RejectedPaperReportsFromIR">
+		<xs:sequence>
+			<xs:element name="Subscription" type="rprfirt:Subscription" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="Query" type="rprfirt:Query" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="Summary" type="rprfirt:Summary" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="Reports" type="rprfirt:Reports" minOccurs="0" maxOccurs="1"/>
+			<xs:element ref="ds:Signature" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Subscription">
+		<xs:sequence>
+			<xs:element name="QueryDataType" type="xs:int" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="ProductionEnvironment" type="irct:trueOrFalse" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="IRMainSubscriptionId" type="irct:Guid" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="IRSubscriptionId" type="irct:Guid" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="MainSubscriptionId" type="irct:String40" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="SubscriptionId" type="irct:String40" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Query">
+		<xs:sequence>
+			<xs:element name="IRQueryId" type="irct:Guid" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="QueryTimestamp" type="xs:dateTime" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="QueryTimespanStart" type="xs:dateTime" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="QueryTimespanEnd" type="xs:dateTime" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Summary">
+		<xs:sequence>
+			<xs:element name="NrOfReports" type="xs:int" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Reports">
+		<xs:sequence>
+			<xs:element name="Report" type="rprfirt:Report" minOccurs="1" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Report">
+		<xs:sequence>
+			<xs:element name="ReceivedTimestamp" type="xs:dateTime" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="DeliveryDataType" type="xs:int" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="ClearanceDeliveryId" type="irct:String40" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="ActionCode" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="ReportDate" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="PaymentMonth" type="rprfirt:PaymentMonth" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="PaymentPeriod" type="rprfirt:PaymentPeriod" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="Payer" type="rprfirt:Payer" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="PaymentMonth">
+		<xs:sequence>
+			<xs:element name="Month" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="Year" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="PaymentPeriod">
+		<xs:sequence>
+			<xs:element name="PaymentDate" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="StartDate" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="EndDate" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Payer">
+		<xs:sequence>
+			<xs:element name="PayerIds" type="rprfirt:PayerIds" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="PayerBasic" type="rprfirt:PayerBasic" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="Address" type="rprfirt:Address" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="PayerBasic">
+		<xs:sequence>
+			<xs:element name="MissingId" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="CompanyName" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="LastName" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="FirstName" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="BirthDate" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="PayerIds">
+		<xs:sequence>
+			<xs:element name="Id" type="rprfirt:Id" minOccurs="1" maxOccurs="3"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Id">
+		<xs:sequence>
+			<xs:element name="Type" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="Code" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="CountryCode" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="CountryName" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Address">
+		<xs:sequence>
+			<xs:element name="Co" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="Street" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="POBox" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="PostalCode" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="PostOffice" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="CountryCode" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="CountryName" type="irct:String200" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>

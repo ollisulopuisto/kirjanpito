@@ -1,0 +1,83 @@
+# Toimittajakohtaiset säännöt laskujen lukemiseen.
+#
+# Saman lähettäjän laskut tulevat samasta laskutusohjelmasta, joten ne ovat
+# poikkeavia aina samalla tavalla. Yleisen heuristiikan virittämisen sijaan
+# poikkeus kuvataan tässä.
+#
+# Tunnistus:
+#   match.ytunnus   Y-tunnus on laskun vakain merkkijono; nimi ja asettelu
+#                   vaihtuvat, Y-tunnus ei. Välilyönneillä ei ole väliä.
+#   match.keywords  varamekanismi, kun Y-tunnusta ei ole näkyvissä.
+#
+# Vaikutus:
+#   set     kentät jotka tiedetään varmasti; ohittavat heuristiikan
+#   labels  lisäotsikot kentittäin, kokeillaan ennen yleisiä otsikoita
+#   regex   lauseke koko tekstiin; ensimmäinen ryhmä on arvo
+#
+# Menotilit löytyvät tilikartta.csv:stä.
+
+profiles:
+  # --- Aiemmin kovakoodattuna pdf_parser.py:ssä --------------------------
+  - name: Maventa Oy
+    match:
+      ytunnus: "3478209-8"
+      keywords: ["Maventa"]
+    set:
+      supplier_name: Maventa Oy
+      # Säännön antama tili on 2871 Ostovelat, mikä on oikein tiliotteen
+      # maksulle mutta laskun menotiliksi mahdoton. Siksi se on tässä.
+      suggested_debit_account: 8380
+    # Sama generaattori kuin Lookinnolla: osa riveistä on tekstikerroksessa
+    # nelinkertaisina merkkeinä ("33331111....7777...." on 31.7.). Ilman
+    # korjausta laskulta ei luettu päiväystä eikä eräpäivää lainkaan.
+    text_repair: collapse_repeated_glyphs
+
+  - name: Elisa Oyj
+    match:
+      ytunnus: "0116510-6"
+      keywords: ["Elisa Oyj", "Elisa Appelsiini"]
+    set:
+      supplier_name: Elisa Oyj
+      # Laskut ovat matkapuhelinliittymiä, kuten Moi Mobiilin laskut ennen
+      # niitä. Elisalle ei ole sääntöä, joten ilman tätä tili olisi oletus.
+      suggested_debit_account: 8510
+
+  # Applen tilauskuitit tulevat sähköpostista eivätkä ole laskun näköisiä:
+  # toimittajan nimi on vain tekijänoikeusrivillä ("TM ja © 2026 Apple
+  # Distribution International Ltd"), jossa on vuosiluku - ja numerollinen
+  # rivi hylätään nimeä etsittäessä. Päiväys taas on kirjoitettuna
+  # ("6. elokuuta 2026") otsikon "Lasku" alla.
+  - name: Apple Distribution International Ltd
+    match:
+      keywords: ["Apple Distribution International", "no_reply@email.apple.com"]
+    set:
+      supplier_name: Apple Distribution International Ltd
+      suggested_debit_account: 7660
+    labels:
+      invoice_date: ["Lasku"]
+      invoice_number: ["Dokumentti"]
+
+  - name: Hetzner Online GmbH
+    match:
+      keywords: ["Hetzner"]
+    set:
+      supplier_name: Hetzner Online GmbH
+      suggested_debit_account: 7660
+
+  # --- Esimerkki oikeasta aineistosta ------------------------------------
+  # MEDICS24-laskut tulevat Lookinno Oy:ltä. Laskulla on kaksi Y-tunnusta,
+  # myyjän ja ostajan, ja loppusumma on rivillä "Yhteensä (EUR):", jossa on
+  # kolme lukua: veroton, alv ja verollinen.
+  - name: Lookinno Oy
+    match:
+      ytunnus: "2553791-2"
+      keywords: ["MEDICS24", "Lookinno"]
+    set:
+      supplier_name: Lookinno Oy
+      suggested_debit_account: 7550
+    # Tämän generaattorin tekstikerroksessa jokainen merkki toistuu neljästi:
+    # "20.3.2025" on tiedostossa "22220000....3333....2222000022225555".
+    text_repair: collapse_repeated_glyphs
+    labels:
+      total_amount: ["Yhteensä (EUR)"]
+      invoice_number: ["Laskun numero"]

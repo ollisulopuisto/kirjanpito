@@ -1,0 +1,1084 @@
+Numero;Nimi
+Vastaavaa
+"Pysyvät vastaavat"
+Kehittämismenot
+1021;Kehittämismenot
+"Aineettomat oikeudet"
+1031;Patentit
+1033;Tekijänoikeudet
+1035;Tavaramerkkioikeudet
+1037;Lisenssimaksut
+1039;Toimilupaoikeudet
+1041;"Atk-ohjelmien lisenssimaksut"
+1043;Puhelinliittymät
+1045;Hälytysliittymät
+1049;"Muut aineettomat oikeudet"
+Liikearvo
+1051;Liikearvo
+1055;Fuusiotili
+1057;Fuusioaktiiva
+Konserniliikearvo
+1061;Konserniliikearvo
+"Muut pitkävaikutteiset menot"
+1071;"Mainos- ja markkinatutkimusmenot"
+1073;"Osakehuoneiston perusparannusmenot"
+1075;"Vuokrahuoneiston perusparannusmenot"
+1081;Atk-ohjelmat
+1089;"Muut pitkävaikutteiset menot"
+Ennakkomaksut
+1091;"Ennakkomaksut aineettomista hyödykkeistä"
+"Aineelliset hyödykkeet"
+"Maa- ja vesialueet"
+Omistuskiinteistöt
+1101;"Maa- ja vesialueet"
+1105;Liittymismaksut
+1109;"Arvonkorotukset maa- ja vesialueista"
+"Kiinteistöjen vuokraoikeudet"
+1111;Maanvuokraoikeudet
+1113;"Liittymismaksut vuokrakiinteistöistä"
+"Rakennukset ja rakennelmat"
+"Omistusrakennukset ja -rakennelmat"
+1121;"Rakennukset 7% menojäännöspoisto"
+1125;"Rakennukset 4% menojäännöspoisto"
+1131;"Rakennusten tekniset laitteet  25% menojäännöspoisto"
+1135;"Väestönsuojat ym. max. 25% tasapoisto"
+1141;"Rakennelmat 20% menojäännöspoisto"
+1143;"Muut rakennukset ja rakennelmat"
+1145;"Arvonkorotukset (vanhat rakennuksista tehdyt)"
+"Rakennusten ja rakennelmien vuokraoikeudet"
+1151;"Rakennusten vuokraoikeudet"
+"Koneet ja kalusto"
+1161;"Koneet ja laitteet"
+1165;"Tuotannon koneet ja laitteet"
+1171;"Kuorma- ja pakettiautot"
+1173;Henkilöautot
+1175;Ammattiautot
+1179;"Muut ajoneuvot ja alukset"
+1201;"Kalusto ja muu irtain"
+1209;"Vuokrattava kalusto"
+1211;"Vapaa-ajan asuntojen kalusto ja muu irtaimisto"
+1213;"Työsuhdeasuntojen kalusto ja muu irtaimisto"
+1241;"Käyttöönottamattomat koneet ja kalusto"
+1249;"Muut koneet ja kalusto"
+"Muut aineelliset hyödykkeet"
+1301;"Maa-ainesten ottopaikat"
+1303;"Maa- ja vesirakennukset"
+1305;Piha-asfaltit
+1315;"Elävä käyttöomaisuus"
+1329;"Muut poistokelpoiset aineelliset hyödykkeet"
+1331;Taide-esineet
+1335;Keräilyhyödykkeet
+1339;"Muut aineelliset hyödykkeet (ei poistokelpoiset)"
+"Ennakkomaksut ja keskeneräiset hankinnat"
+1381;"Ennakkomaksut aineellisista hyödykkeistä"
+1391;"Keskeneräiset käyttöomaisuushankinnat"
+Sijoitukset
+"Osuudet saman konsernin yrityksissä"
+1401;"Tytäryritysten osakkeet"
+1403;"Emoyrityksen osakkeet"
+1405;"Sisaryritysten osakkeet"
+1407;"Muut konserniosuudet"
+1409;"Arvonkorotus konserniosuuksista"
+"Saamiset saman konsernin yrityksiltä"
+1411;"Pitkäaikaiset saamiset saman konsernin yrityksiltä"
+1413;"Konserniyrityksille annetut pääomalainat"
+"Osuudet omistusyhteysyrityksissä"
+1421;"Osakkuusyritysten osakkeet"
+1423;Osakkuusyritysosuudet
+1425;"Muut omistusyhteysyritysosakkeet"
+1427;"Muut omistusyhteysyritysosuudet"
+1429;"Arvonkorotus omistusyhteysyritysosuuksista"
+"Saamiset omistusyhteysyrityksiltä"
+1431;"Pitkäaikaiset saamiset omistusyhteysyrityksiltä"
+"Muut osakkeet ja osuudet"
+1441;Huoneisto-osakkeet
+1447;Pörssiosakkeet
+1453;"Muut osakkeet"
+1457;Pankkiosuudet
+1461;Sijoitusrahasto-osuudet
+1465;Puhelinosuudet
+1467;"Muut osuudet"
+1469;"Arvonkorotus muista  osakkeista ja osuuksista"
+"Muut saamiset"
+1471;"Pitkäaikaiset lainasaamiset"
+1473;"Pitkäaikaiset joukkovelkakirjalainat"
+1475;"Pitkäaikaiset saamistodistukset"
+1477;"Pitkäaikaiset optiolainat"
+1479;"Pitkäaikaiset vaihtovelkakirjalainat"
+1481;"Pitkäaikaiset nollakorkolainat"
+1483;Liittymismaksusaamiset
+1489;"Muut pitkäaikaiset saamiset"
+"Vaihtuvat vastaavat"
+Vaihto-omaisuus
+"Aineet ja tarvikkeet"
+1501;"Aineet ja tarvikkeet"
+"Keskeneräiset tuotteet"
+1511;"Keskeneräiset tuotteet"
+"Valmiit tuotteet"
+1521;"Valmiit tuotteet"
+Tavarat
+1531;Tavarat
+1533;"Matkalla olevat tavarat"
+"Muu vaihto-omaisuus"
+1541;Kiinteistöt
+1543;Arvopaperit
+1549;"Muu vaihto-omaisuus"
+Ennakkomaksut
+1551;"Ennakkomaksut vaihto-omaisuudesta"
+"Pitkäaikaiset saamiset"
+Myyntisaamiset
+1601;"Pitkäaikaiset myyntisaamiset"
+1621;"Pitkäaikaiset valuuttamääräiset myyntisaamiset"
+1623;"Pitkäaikaiset osamaksusaamiset"
+"Saamiset saman konsernin yrityksiltä"
+1631;"Pitkäaikaiset konsernimyyntisaamiset"
+1633;"Pitkäaikaiset konsernisiirtosaamiset"
+1635;"Pitkäaikaiset konsernilainasaamiset"
+1639;"Pitkäaikaiset muut konsernisaamiset"
+"Saamiset omistusyhteysyrityksiltä"
+1641;"Pitkäaikaiset omistusyhteysyritysmyyntisaamiset"
+1643;"Pitkäaikaiset omistusyhteysyrityssiirtosaamiset"
+1645;"Pitkäaikaiset omistusyhteysyrityslainasaamiset"
+1649;"Pitkäaikaiset muut omistusyhteysyrityssaamiset"
+Lainasaamiset
+1651;"Pitkäaikaiset saamiset työntekijöiltä"
+1653;"Pitkäaikaiset saamiset johdolta"
+1655;"Pitkäaikaiset saamiset osakkailta ja omaisilta"
+1656;"Pitkäaikaiset saamiset osakkailta ja omaisilta (veronalaiset)"
+1657;"Pitkäaikaiset muut lähipiirilainat"
+1659;"Pitkäaikaiset muut lainasaamiset"
+"Muut saamiset"
+1665;"Pitkäaikaiset vakuustalletukset"
+1667;"Pitkäaikaiset maksetut vuokravakuudet"
+1669;"Pitkäaikaiset muut saamiset"
+"Maksamattomat osakkeet/osuudet"
+1671;"Pitkäaikaiset maksamattomat osakkeet / osuudet"
+Siirtosaamiset
+1681;"Pitkäaikaiset siirtosaamiset"
+"Laskennalliset verosaamiset"
+1691;"Pitkäaikaiset laskennalliset verosaamiset"
+"Lyhytaikaiset saamiset"
+Myyntisaamiset
+1701;Myyntisaamiset
+1702;"Myyntisaamiset 2"
+1703;"Myyntisaamiset 3"
+1705;Myymäläsaamiset
+1707;Provisiosaamiset
+1711;Luottokorttisaamiset
+1713;Pankkikorttisaamiset
+1715;"Myyntisaamiset ennakkolaskuista"
+1717;"Factoring-myyntisaamiset matkalla"
+1718;"Factoring-myyntisaamiset laskutili"
+1719;Factoring-osamaksusaamiset
+1721;"Myyntisaamiset, valuuttamääräiset"
+1723;Osamaksusaamiset
+1727;"Siirtyvät myyntisaamiset/selvittelytili"
+1729;"Muut myyntisaamiset"
+"Saamiset saman konsernin yrityksiltä"
+1731;Konsernimyyntisaamiset
+1733;Konsernisiirtosaamiset
+1735;Konsernilainasaamiset
+1739;"Muut konsernisaamiset"
+"Saamiset omistusyhteysyrityksiltä"
+1741;Omistusyhteysyritysmyyntisaamiset
+1743;Omistusyhteysyrityssiirtosaamiset
+1745;Omistusyhteysyrityslainasaamiset
+1749;"Muut omistusyhteysyrityssaamiset"
+Lainasaamiset
+1751;"Saamiset työntekijöiltä"
+1753;"Saamiset johdolta"
+1755;"Saamiset osakkailta ja omaisilta"
+1756;"Saamiset osakkailta ja omaisilta (veronalaiset)"
+1757;"Muut lähipiirilainat"
+1759;"Muut lainasaamiset"
+"Muut saamiset"
+1761;Verosaamiset
+1762;"Palautettava arvonlisävero"
+1763;Arvonlisäverosaamiset
+17631;"Maksuperusteinen arvonlisäverosaaminen"
+1764;"Anotut arvonlisäveropalautukset"
+1765;Vakuustalletukset
+1767;"Maksetut vuokravakuudet"
+1769;"Kuluennakot työntekijöille"
+1771;Vahingonkorvaussaamiset
+1777;Selvittelytili
+1779;"Muut saamiset"
+"Maksamattomat osakkeet/osuudet"
+1781;Osakemerkintäsaamiset
+1783;"Maksamattomat osuudet"
+Siirtosaamiset
+1801;"Palkkamenot (siirtosaamiset)"
+1803;"Eläkevakuutusmaksut (siirtosaamiset)"
+1804;"Sairausvakuutusmaksut (siirtosaamiset)"
+1805;"Työnantajan pakolliset vakuutusmaksut (siirtosaamiset)"
+1809;"Vuokramenot (siirtosaamiset)"
+1811;"Korkomenot (siirtosaamiset)"
+1813;"Tuloverot (siirtosaamiset)"
+1819;"Muut menoennakot (siirtosaamiset)"
+1831;"Vuokratulot (siirtosaamiset)"
+1833;"Korkotulot (siirtosaamiset)"
+1837;"Valmistusasteen mukaiset tulot (siirtosaamiset)"
+1839;"Muut tulojäämät (siirtosaamiset)"
+1841;"Ostojen alennukset (siirtosaamiset)"
+1843;"Laskennalliset kurssitappiot (siirtosaamiset)"
+1845;"Arvonlisäverosaamiset ennakkomaksuista (siirtosaamiset)"
+1847;"Veronhyvityssaamiset (siirtosaamiset)"
+1849;"Muut siirtosaamiset"
+Rahoitusarvopaperit
+"Osuudet saman konsernin yrityksissä"
+1861;"Tytäryritysten osakkeet (rahoitusomaisuus)"
+1863;"Emoyrityksen osakkeet (rahoitusomaisuus)"
+1865;"Sisaryritysten osakkeet (rahoitusomaisuus)"
+1867;"Muut konserniosuudet (rahoitusomaisuus)"
+"Muut osakkeet ja osuudet"
+1881;"Muut osakkeet ja osuudet (rahoitusomaisuus)"
+"Muut arvopaperit"
+1891;"Muut rahoitusarvopaperit"
+"Rahat ja pankkisaamiset"
+Rahat
+1900;Käteisvarat
+1905;Valuuttakassat
+Pankkisaamiset
+1910;"Pankkitili 1"
+1911;ALV-tili
+1912;"Podcast"
+1919;"Pankkitili 1 shekkitililimiitti"
+1920;"Pankkitili 2"
+1929;"Pankkitili 2 shekkitililimiitti"
+1930;"Pankkitili 3"
+1940;"Pankkitili 4"
+1950;"Pankkitili 5"
+1960;"Lyhytaikaiset talletukset"
+1961;"Lyhytaikaiset lähdeveronalaiset talletukset"
+1970;Sijoitustili
+1984;Valuuttatili
+1986;Valuuttatalletukset
+"Rahansiirrot ja täsmäytykset"
+1991;Täsmäytykset
+1995;"Rahansiirrot matkalla"
+1996;Virhemaksut
+Vastattavaa
+"Oma pääoma"
+Osakepääoma
+2001;Osakepääoma
+2011;Osakeanti
+2021;Ylikurssirahasto
+2031;Arvonkorotusrahasto
+"Muut rahastot"
+2051;Vararahasto
+2061;"Sijoitetun vapaan pääoman rahasto"
+2071;"Yhtiöjärjestyksen mukainen rahasto"
+2081;"Muut rahastot"
+Osuuspääoma
+2101;Osuuspääoma
+2103;Lisäosuuspääoma
+Pääomapanokset
+2151;"Pääomapanos, yhtiömies A"
+2153;"Pääomapanos, yhtiömies B"
+2171;"Pääomapanos, yhtiömies A"
+2173;"Pääomapanos, yhtiömies B"
+2181;"Äänettömän yhtiömiehen C panos"
+2183;"Äänettömän yhtiömiehen D panos"
+Peruspääoma
+2201;Peruspääoma
+"Edellisten tilikausien voitto (tappio)"
+2251;"Edellisten tilikausien voitto/tappio"
+2261;Osingonjako
+2265;"Omista osakkeista maksettu määrä"
+2271;Osuuskorot
+2291;"Voitto-osuus yhtiömies A"
+2293;"Voitto-osuus yhtiömies B"
+2311;"Voitto-osuus vastuunalainen yhtiömies A"
+2313;"Voitto-osuus vastuunalainen yhtiömies B"
+2321;"Voitto-osuus äänetön yhtiömies C"
+2323;"Voitto-osuus äänetön yhtiömies D"
+Pääomavajaus
+2331;"Pääomavajaus yhtiömies A"
+2332;"Pääomavajaus yhtiömies B"
+2337;Pääomavajaus
+"Yksityistilit tilikaudella"
+2341;"Yksityissijoitukset rahana yhtiömies A"
+2343;"Muut yksityissijoitukset yhtiömies A"
+2345;"Yksityissijoitukset rahana yhtiömies B"
+2347;"Muut yksityissijoitukset  yhtiömies B"
+2351;"Yksityisnostot rahana yhtiömies A"
+2353;"Muut yksityisnostot yhtiömies A"
+2355;"Yksityisnostot rahana yhtiömies B"
+2357;"Muut yksityisnostot  yhtiömies B"
+2361;"Yksityissijoitukset rahana"
+2363;"Muut yksityissijoitukset"
+2365;"Yksityisnostot rahana"
+2367;"Muut yksityisnostot"
+"Tilikauden tulos"
+2371;"Tilikauden voitto/tappio"
+Pääomalainat
+2381;Pääomalaina
+Vähemmistöosuudet
+2391;Vähemmistöosuus
+"Tilinpäätössiirtojen kertymä"
+Poistoero
+2405;"Kehittämismenojen poistoero"
+2407;"Aineettomien oikeuksien poistoero"
+2411;"Liikearvon poistoero"
+2421;"Muiden pitkävaikutteisten menojen poistoero"
+2431;"Rakennusten poistoero"
+2441;"Koneiden ja kaluston poistoero"
+2449;"Muiden aineellisten hyödykkeiden poistoero"
+"Verotusperusteiset varaukset"
+2451;"Käyttöomaisuuden jälleenhankintavaraus"
+2453;"Toimitilan jälleenhankintavaraus"
+2461;Luottotappiovaraus
+2471;Takuuvaraus
+2481;Toimintavaraus
+2491;"Hankintamenon muutosvaraus"
+2493;Asuintalovaraus
+2499;"Muut verotusperusteiset varaukset"
+"Pakolliset varaukset"
+Eläkevaraukset
+2501;Eläkevaraukset
+Verovaraukset
+2531;Verovaraukset
+"Muut pakolliset varaukset"
+2551;Oikeudenkäyntivaraus
+2561;Hinnanlaskuvaraus
+2571;"Pitkäaikaishankkeiden pakolliset varaukset"
+2581;"Muut pakolliset varaukset"
+Konsernireservi
+2591;Konsernireservi
+"Vieras pääoma"
+"Pitkäaikainen vieras pääoma"
+Pääomalainat
+2601;"Pitkäaikainen pääomalaina"
+Vaihtovelkakirjalainat
+2611;"Pitkäaikaiset vaihtovelkakirjalainat"
+2612;"Pitkäaikaiset joukkovelkakirjalainat"
+2613;"Pitkäaikaiset obligaatiolainat"
+2614;"Pitkäaikaiset debentuurilainat"
+2615;"Muut pitkäaikaiset joukkovelkakirjalainat"
+"Lainat rahoituslaitoksilta"
+2621;"Pitkäaikainen rahoituslaitoslaina 1"
+2622;"Pitkäaikainen rahoituslaitoslaina 2"
+2623;"Pitkäaikainen rahoituslaitoslaina 3"
+2631;"Pitkäaikainen rahoitusyhtiölaina 1"
+2632;"Pitkäaikainen rahoitusyhtiölaina 2"
+2633;"Pitkäaikainen rahoitusyhtiölaina 3"
+2639;"Pitkäaikainen factoringluottotili"
+2641;"Pankki 1 shekkitililimiitti"
+2642;"Pankki 2 shekkitililimiitti"
+2649;"Muut pitkäaikaiset lainat rahoituslaitoksilta"
+Eläkelainat
+2651;"Pitkäaikaiset eläkelainat"
+"Saadut ennakot"
+2661;"Pitkäaikaiset saadut ennakot"
+Ostovelat
+2671;"Pitkäaikaiset ostovelat"
+2681;"Pitkäaikaiset osamaksuvelat"
+Rahoitusvekselit
+2691;"Pitkäaikaiset rahoitusvekselit"
+"Velat saman konsernin yrityksille"
+2701;"Pitkäaikaiset saadut ennakot konserniyrityksiltä"
+2703;"Pitkäaikaiset ostovelat konserniyrityksille"
+2705;"Pitkäaikaiset rahoitusvekselit konserniyrityksiltä"
+2707;"Pitkäaikaiset muut velat konserniyrityksille"
+2709;"Pitkäaikaiset siirtovelat konserniyrityksille"
+"Velat omistusyhteysyrityksille"
+2711;"Pitkäaikaiset saadut ennakot omistusyhteysyrityksiltä"
+2713;"Pitkäaikaiset ostovelat omistusyhteysyrityksiltä"
+2715;"Pitkäaikaiset rahoitusvekselit omistusyhteysyrityksiltä"
+2717;"Pitkäaikaiset muut velat omistusyhteysyrityksiltä"
+2719;"Pitkäaikaiset siirtovelat omistusyhteysyrityksiltä"
+"Muut velat"
+2721;"Pitkäaikaiset velat työntekijöille"
+2723;"Pitkäaikaiset velat johdolle"
+2725;"Pitkäaikaiset velat osakkaille"
+2731;"Pitkäaikaiset optiolainat"
+2741;"Pitkäaikaiset saadut vuokravakuudet"
+2749;"Pitkäaikaiset muut velat"
+Siirtovelat
+2751;"Pitkäaikaiset siirtovelat"
+"Lyhytaikainen vieras pääoma"
+Pääomalainat
+2801;"Lyhytaikainen pääomalaina"
+Joukkovelkakirjalainat
+2811;Joukkovelkakirjalainat
+2813;Obligaatiolainat
+2814;Debentuurilainat
+2815;"Muut joukkovelkakirjalainat"
+Vaihtovelkakirjalainat
+2817;Vaihtovelkakirjalainat
+"Lainat rahoituslaitoksilta"
+2821;"Pitkäaikaisen rahoituslaitoslainan 1 lyhennyserät"
+2822;"Pitkäaikaisen rahoituslaitoslainan 2 lyhennyserät"
+2823;"Pitkäaikaisen rahoituslaitoslainan 3 lyhennyserät"
+2825;"Lyhytaikainen rahoituslaitoslaina 1"
+2826;"Lyhytaikainen rahoituslaitoslaina 2"
+2827;"Lyhytaikainen rahoituslaitoslaina 3"
+2831;"Pitkäaikaisen rahoitusyhtiölainan 1 lyhennyserät"
+2832;"Pitkäaikaisen rahoitusyhtiölainan 2 lyhennyserät"
+2833;"Pitkäaikaisen rahoitusyhtiölainan 3 lyhennyserät"
+2835;"Lyhytaikainen rahoitusyhtiölaina 1"
+2836;"Lyhytaikainen rahoitusyhtiölaina 2"
+2837;"Lyhytaikainen rahoitusyhtiölaina 3"
+2841;Factoring-luottotili
+2849;"Muut lyhytaikaiset lainat rahoituslaitoksilta"
+Eläkelainat
+2851;"Lyhytaikaiset eläkelainat"
+"Saadut ennakot"
+2861;"Saadut ennakot"
+Ostovelat
+2871;Ostovelat
+2872;"Ostovelat 2"
+2873;"Ostovelat 3"
+2877;"Ostovelat investoinneista"
+2879;"Ostovelat ennakkolaskuista"
+2881;Osamaksuvelat
+2882;Luottokorttiostot
+2883;Pankkikorttiostot
+2888;Maksuliikennetili
+2889;"Muut ostovelat"
+Rahoitusvekselit
+2891;Rahoitusvekselit
+"Velat saman konsernin yrityksille"
+2901;"Saadut ennakot konserniyrityksiltä"
+2903;"Ostovelat konserniyrityksille"
+2905;"Rahoitusvekselit konserniyrityksiltä"
+2907;"Muut velat konserniyrityksille"
+2909;"Siirtovelat konserniyrityksille"
+"Velat omistusyhteysyrityksille"
+2911;"Saadut ennakot omistusyhteysyrityksiltä"
+2913;"Ostovelat omistusyhteysyrityksille"
+2915;"Rahoitusvekselit omistusyhteysyrityksiltä"
+2917;"Muut velat omistusyhteysyrityksille"
+2919;"Siirtovelat omistusyhteysyrityksille"
+"Muut velat"
+2920;"Verovelka (oma-aloitteiset verot)"
+2921;Ennakonpidätysvelka
+2922;"Maksettava arvonlisävero"
+2923;Sairausvakuutusmaksuvelka
+2925;Jäsenmaksutilitysvelka
+2926;"Jäsenmaksutilitysvelka 2"
+2927;"Jäsenmaksutilitysvelka 3"
+2931;TyEL-velka
+2933;Ulosottotilitysvelka
+2935;Tilitysvelat
+2937;"Maksuunpantu verovelka"
+2938;"Maksuunpantu ennakkoverovelka"
+2939;Arvonlisäverovelka
+29391;"Maksuperusteinen arvonlisäverovelka"
+29392;"Arvonlisäverovelka ennakkolaskuista"
+2940;"Velat työntekijöille"
+2941;"Velat osakkaille"
+2942;"Velat johdolle"
+2943;Voitonjakovelat
+2944;Optiolainat
+2945;"Saadut vuokravakuudet"
+2947;Selvittelytili
+2949;"Muut lyhytaikaiset velat"
+Siirtovelat
+2951;"Vuokratulot (siirtovelat)"
+2953;"Korkotulot (siirtovelat)"
+2955;"Jaksotetut investointiavustukset (siirtovelat)"
+2959;"Muut tuloennakot (siirtovelat)"
+2961;"Palkkamenot (siirtovelat)"
+2962;"Lomapalkkamenot (siirtovelat)"
+2963;"Eläkevakuutusmaksut (siirtovelat)"
+2964;"Sairausvakuutusmaksut (siirtovelat)"
+2965;"Työnantajan pakolliset vakuutusmaksut (siirtovelat)"
+2966;"Vuokramenot (siirtovelat)"
+2967;"Korkomenot (siirtovelat)"
+2968;"Tuloverot (siirtovelat)"
+2969;"Muut menojäämät (siirtovelat)"
+2971;"Myynnin alennukset (siirtovelat)"
+2973;"Vastaiset menot ja menetykset (siirtovelat)"
+2975;"Laskennalliset kurssivoitot (siirtovelat)"
+2977;"Arvonlisäverovelat ennakkomaksuista (siirtovelat)"
+2979;"Muut siirtovelat"
+"Laskennalliset verovelat"
+2981;"Laskennalliset verovelat"
+Tuloslaskelma
+Myyntituotot
+"Yleiset myyntitilit"
+3000;Myynti
+3010;"Myynti 2"
+3020;"Myynti 3"
+3030;"Myynti 4"
+3040;"Myynti 5"
+3050;"Myynti 6"
+3060;"Myynti 7"
+3070;"Myynti 8"
+3080;"Myynti 9"
+3090;"Myynti 10"
+3110;"Rakentamispalveluiden myynti (käänn. verovelv.)"
+Oheispalvelut
+3200;Puhelintuotot
+3210;Veikkaustuotot
+3220;Automaattituotot
+3230;"Muut oheispalvelutuotot"
+"Toimitusveloitukset ja osamaksulisät"
+3250;Laskutuslisät
+3260;Kuljetusvakuutukset
+3270;Kuljetusveloitukset
+3280;"Muut toimitusveloitukset"
+3290;Osamaksulisät
+"Komissiokauppa ja agentuuri"
+3300;Komissiomyynti
+3310;Komissio-ostot
+3320;Välityspalvelutuotot
+Tavaravienti
+3330;"Tavaramyynti Ahvenanmaalle"
+3350;"Yhteisömyynti EMU-maat"
+3360;"Yhteisömyynti muut EU-maat"
+3370;Kolmikantamyynti
+3380;"Myynti yhteisön ulkopuolelle"
+3390;"Palveluiden myynti EU-maihin"
+"Myynti, käytetyt tavarat ja taide-, keräily- ja antiikkiesineet"
+3400;"Myynti käytetyt tavarat"
+3410;"Myynti käytetyt tavarat marginaalimenettely"
+3420;"Myynti taide-, keräily- ja antiikkiesineet"
+3430;"Myynti taide-, keräily-ja antiikkiesineet marginaalimenettely"
+"Myynti, arvopaperit ja kiinteistöt"
+3440;"Kiinteistöjen myynti"
+3450;Vuokratuotot
+3460;"Arvopapereiden myynti"
+3470;Osinkotuotot
+3480;Korkotuotot
+3490;"Muut kiinteistö-  ja arvopaperituotot"
+"Myynnin oikaisuerät"
+3500;"Myynnin alennukset"
+3510;"Yhteisömyynnin alennukset EMU-maat"
+3520;"Yhteisömyynnin alennukset muut EU-maat"
+3550;Apteekkimaksu
+3560;"Muut välilliset verot"
+3570;"Maksut asiakkaan puolesta"
+3580;"Myynnin valuuttakurssierot"
+3590;"Muut myynnin oikaisuerät"
+"Valmiiden ja keskeneräisten tuotteiden varastojen lisäys tai vähennys"
+3600;"Valmiiden tuotteiden varaston muutos"
+3610;"Keskeneräisten tuotteiden varaston muutos"
+3620;"Valmiiden ja keskeneräisten tuotteiden varastojen arvonalennus"
+"Valmistus omaan käyttöön"
+3630;"Valmistus omaan käyttöön, aineettomat hyödykkeet"
+3640;"Valmistus omaan käyttöön, aineelliset hyödykkeet"
+"Liiketoiminnan muut tuotot"
+3650;"Käyttöomaisuuden myyntivoitot"
+3660;"Myyntivoitto liiketoimintakaupoista"
+3677;"Käyttöoikeusosakkeiden myyntivoitot (verovapaat)"
+3680;"Poikkeukselliset käyttöomaisuuden myyntivoitot"
+3697;"Poikkeukselliset käyttöomaisuusosakkeiden myyntivoitot"
+3700;Leasinghyvitykset
+3710;Keskeytysvakuutuskorvaukset
+3720;"Vakuutusten takaisinostoarvot"
+3730;"Saadut vahingonkorvaukset"
+3750;"Vuokratuotot kiinteistöistä"
+3760;"Vuokratuotot huoneistoista"
+3770;"Vuokratuotot henkilöstön virkistystiloista"
+3780;"Vuokratuotot koneista ja kalustosta"
+3790;"Muut vuokratuotot"
+3800;"Saadut avustukset"
+3810;"Saadut työllistämiskorvaukset"
+3820;"Saadut oppisopimuskorvaukset"
+3840;"Saadut tuet"
+3850;"Työvoiman vuokraustuotot"
+3860;Kuljetuspalvelutuotot
+3870;Toimistopalvelutuotot
+3880;Tietoliikennepalvelutuotot
+3890;"Muut palvelutuotot"
+3900;Rojaltit
+3910;Provisiot
+3920;Lisenssimaksut
+3930;Asiamiespalkkiot
+3950;"Muut palkkiot ja korvaukset"
+3980;Fuusiovoitto
+3990;"Muut liiketoiminnan muut tuotot"
+"Materiaalit ja palvelut"
+"Aineet, tarvikkeet ja tavarat"
+"Ostot tilikauden aikana"
+"Aine-, tarvike- ja tavaraostot"
+4000;Ostot
+4010;"Ostot 2"
+4020;"Ostot 3"
+4030;"Ostot 4"
+4040;"Ostot 5"
+4050;"Ostot 6"
+4060;"Ostot 7"
+4070;"Ostot välitysmyynti"
+4080;"Ostot, ostaja verovelvollinen"
+Tavaratuonti
+4090;"Tavaraostot Ahvenanmaalta"
+4100;"Verot ja muut maksut Ahvenanmaan maahantuonnissa"
+4110;Yhteisöhankinnat
+4120;"Välittäjän kolmikantaosto"
+4130;"Ostot tuonti"
+4140;"Tullit, verot ja muut maksut tullattaessa"
+"Ostot, käytetyt tavarat ja taide- keräily- ja antiikkiesineet"
+4150;"Ostot käytetyt tavarat"
+4160;"Ostot käytetyt tavarat marginaalimenettely"
+4170;"Ostot taide, keräily- ja antiikkiesineet"
+4180;"Ostot taide, keräily- ja antiikkiesineet marginaalimenettely"
+"Ostot, arvopaperit ja kiinteistöt"
+4200;Kiinteistöostot
+4210;"Arvopapereiden ostot"
+4220;"Muut vaihto-omaisuusosakkeiden kulut"
+"Ostojen oikaisuerät"
+4230;"Ostojen alennukset"
+4240;"Yhteisöhankintojen alennukset"
+4260;"Palautetut tavarat ja päällykset"
+4270;"Saadut vahingonkorvaukset"
+4280;"Saadut avustukset materiaalihankintoihin"
+4290;Ostorahdit
+4300;Yhteisökuljetus
+4310;"Ostojen kuljetusvakuutusmaksut"
+4320;Tuontihuolinta
+4330;"Muut hankintakulut"
+4340;Yksityiskäyttö
+4350;"Liikkeen käyttö"
+4360;"Myynti henkilökunnalle"
+4370;"Ostojen valuuttakurssierot"
+4380;"Rakentamispalvelun oman käytön arvonlisävero"
+4390;"Muut ostojen oikaisuerät"
+"Varastojen lisäys tai vähennys"
+4400;"Aine- ja tarvikevaraston muutos"
+4410;"Tavaravaraston muutos"
+4420;"Muun vaihto-omaisuusvaraston muutos"
+4440;"Aine-, tarvike-, tavara- ja muiden vaihto-omaisuusvarast. arvonalennus"
+"Ulkopuoliset palvelut"
+4450;Alihankinta
+4458;"Rakentamispalveluiden osto (käänn. verovelv.)"
+4460;"Alihankinta 2"
+4470;"Palveluiden osto EU-maista"
+4480;"Vuokrattu työvoima"
+4490;"Muut ulkopuoliset palvelut"
+Henkilöstökulut
+"Palkat ja palkkiot"
+"Työntekijöiden palkat ja palkkiot"
+"Työssäoloajan normaalipalkat"
+5000;Työntekijäpalkat
+5010;Kuukausipalkat
+5020;Tuntipalkat
+5050;"Ulkomaan työskentelyn palkat"
+5060;"Palkat, lähdeveronalaiset"
+5090;"Palkkojen jaksotus"
+"Lisät ja korvaukset"
+5100;Ylityönlisät
+5110;"Muut palkanlisät"
+5120;"Ennakonpidätyksen alaiset päivärahat"
+5130;"Muut ennakonpidätyksen alaiset korvaukset"
+5170;Osapalkkiot
+5180;Kannustuspalkkiot
+5190;"Lisien, korvausten ja palkkioiden jaksotus"
+Palkkiot
+5200;Palkkiot
+5290;"Palkkioiden jaksotus"
+"Loma-ajan ja sosiaalipalkat"
+5300;Vuosilomapalkat
+5310;Vuosilomakorvaukset
+5320;Lomaltapaluurahat
+5330;"Lomapalkkojen jaksotus"
+5340;"Sairausajan ja vanhempainvapaan palkat"
+5350;"Muut sosiaalipalkat"
+5390;"Sosiaalipalkkojen jaksotus"
+Luontoisedut
+5400;Asuntoedut
+5410;Ravintoedut
+5420;Autoedut
+5430;Puhelinedut
+5440;"Muut luontoisedut"
+"Saadut korvaukset palkoista"
+5470;"Saadut sairausvakuutuskorvaukset"
+5480;"Saadut tapaturmavakuutuskorvaukset"
+5490;"Korvausten jaksotus"
+"Johdon palkat"
+"Johdon palkat ja palkkiot"
+5600;"Johdon palkat"
+5610;"Johdon osapalkkiot"
+5620;"Johdon vuosilomapalkat"
+5630;"Johdon vuosilomakorvaukset"
+5640;"Johdon lomaltapaluurahat"
+5690;"Johdon palkkojen jaksotus"
+"Johdon luontoisedut"
+5700;"Johdon asuntoedut"
+5710;"Johdon ravintoedut"
+5720;"Johdon autoedut"
+5730;"Johdon puhelinedut"
+5740;"Johdon muut luontoisedut"
+"Saadut korvaukset johdon palkoista"
+5770;"Saadut sairausvakuutuskorvaukset"
+5780;"Saadut tapaturmavakuutuskorvaukset"
+5790;"Korvausten jaksotus"
+"Osakkaiden ja omaisten palkat"
+"Osakkaiden ja omaisten palkat ja palkkiot"
+5800;"Osakkaiden/omaisten palkat"
+5810;"Osakkaiden/omaisten osapalkkiot"
+5820;"Osakkaiden/omaisten vuosilomapalkat"
+5830;"Osakkaiden/omaisten vuosilomakorvaukset"
+5840;"Osakkaiden/omaisten lomaltapaluurahat"
+5890;"Osakkaiden/omaisten palkkojen jaksotus"
+"Osakkaiden ja omaisten luontoisedut"
+5900;"Osakkaiden/omaisten asuntoedut"
+5910;"Osakkaiden/omaisten ravintoedut"
+5920;"Osakkaiden/omaisten autoedut"
+5930;"Osakkaiden/omaisten puhelinedut"
+5940;"Osakkaiden/omaisten muut luontoisedut"
+"Saadut korvaukset osakkaiden ja omaisten palkoista"
+5960;"Saadut sairausvakuutuskorvaukset"
+5970;"Saadut tapaturmavakuutuskorvaukset"
+5980;"Korvausten jaksotus"
+"Luontoisetujen vastatili"
+5990;"Luontoisetujen vastatili"
+Henkilösivukulut
+Eläkekulut
+"Maksetut eläkkeet"
+6000;"Maksetut eläkkeet"
+6090;"Eläkkeiden jaksotus"
+Eläkevakuutusmaksut
+6100;YEL-maksut
+6110;"YEL-maksujen jaksotus"
+6130;TyEL-maksut
+6140;"Työntekijäin TyEL-maksut"
+6150;"TyEL-maksujen jaksotus"
+6240;"Vapaaehtoiset eläkevakuutusmaksut"
+6250;"Vapaaehtoisten eläkevakuutusmaksujen jaksotus"
+6270;"Muut pakolliset eläkevakuutusmaksut"
+6280;"Muiden pakollisten eläkevakuutusmaksujen jaksotus"
+"Tilikauden aikainen jaksotus"
+6290;"Tilikauden aikainen jaksotus"
+"Muut henkilösivukulut"
+Sairausvakuutusmaksut
+6300;Sairausvakuutusmaksut
+6390;"Sairausvakuutusmaksujen jaksotus"
+"Pakolliset vakuutusmaksut"
+6400;Tapaturmavakuutusmaksut
+6410;Työttömyysvakuutusmaksut
+6420;"Työntekijöiden työttömyysvakuutusmaksut"
+6430;Ryhmähenkivakuutusmaksut
+6480;"Muut pakolliset vakuutusmaksut"
+6490;"Pakollisten vakuutusmaksujen jaksotus"
+"Muut henkilöstön vakuutusmaksut"
+6500;"Henkilövakuutusmaksut (vapaaehtoiset)"
+6590;"Henkilövakuutusmaksujen jaksotus"
+"Tilikauden aikainen jaksotus"
+6690;"Tilikauden aikainen jaksotus"
+"Poistot ja arvonalentumiset"
+"Suunnitelman mukaiset poistot"
+6820;"Poisto kehittämismenoista"
+6830;"Poisto aineettomista oikeuksista"
+6840;"Poisto liikearvosta"
+6850;"Poisto muista pitkävaikutteisista menoista"
+6860;"Poisto rakennuksista ja rakennelmista"
+6870;"Poisto koneista ja kalustosta"
+6890;"Poisto muista aineellisista hyödykkeistä"
+"Konserniliikearvon poisto ja konsernireservin vähennys"
+6930;"Poisto konserniaktiivasta"
+6940;"Konsernireservin vähennys"
+"Arvonalentumiset pysyvien vastaavien hyödykkeistä"
+6950;"Arvonalentumiset maa- ja vesialueista"
+6960;"Arvonalentumiset sumu-poistettavista pysyvistä vastaavista"
+6970;"Arvonalentumiset ennakkomaksuista"
+6980;"Arvonalennusten palautukset"
+"Vaihtuvien vastaavien poikkeukselliset arvonalentumiset"
+6990;"Vaihtuvien vastaavien poikkeukselliset arvonalentumiset"
+"Liiketoiminnan muut kulut"
+"Vapaaehtoiset henkilösivukulut"
+7000;"Henkilökunnan koulutus"
+7010;"Sisäiset palaverit ja henkilökuntajuhlat"
+7020;"Virkistys- ja harrastustoiminta"
+7040;"Loma-asuntojen hoitokulut"
+7050;Työterveyshuolto
+7060;"Saadut Kela-korvaukset"
+7070;"Henkilökunnan ruokailu / lounassetelit"
+7071;"Henkilökunnan ruokailu / lounassetelit ALV"
+7073;"Henkilökunnan liikunta- ja kulttuurisetelit"
+7074;"Henkiökunnan liikunta- ja kulttuurisetelit ALV"
+7080;"Henkilökunnan ruokalan kulut"
+7090;"Ruokatarjoilun omaan käyttöön ottamisen arvonlisävero"
+7100;"Saadut ruokakorvaukset"
+7110;Kahvitarvikkeet
+7120;Työvaatteet
+7130;Suojavälineet
+7140;"Henkilöstön hankintakulut"
+7150;Työpaikkailmoitukset
+7160;"Lahjat henkilökunnalle"
+7170;"Muut henkilösivukulut"
+Toimitilakulut
+7200;Maa-aluevuokrat
+7210;"Kiinteistöjen vuokrat"
+7220;Toimitilavastikkeet
+7230;Toimitilavuokrat
+7240;Varastovastikkeet
+7250;Varastovuokrat
+7260;Autotallivastikkeet
+7270;"Autotalli- ja autopaikkavuokrat"
+7280;"Henkilöstöasuntojen vastikkeet"
+7290;"Henkilöstöasuntojen vuokrat"
+7300;"Asuinhuoneistojen vastikkeet"
+7310;"Muut vuokrat ja vastikkeet"
+7320;"Energian erityisvähennys"
+7330;Hallinto
+7340;"Käyttö ja huolto"
+7350;"Ulkoalueiden hoito"
+7360;"Siivous ja puhtaanapito"
+7370;Lämmitys
+7380;"Vesi ja jätevesi"
+7390;"Sähkö ja kaasu"
+7400;Jätehuolto
+7410;Vahinkovakuutukset
+7420;Kiinteistövero
+7430;Korjaukset
+7440;"Saadut vakuutuskorvaukset"
+7450;"Muut toimitilojen hoitokulut"
+7460;"Vartiointi- ja turvallisuuskulut"
+7470;"Muut toimitilakulut"
+Ajoneuvokulut
+7500;Ajoneuvoleasing
+7510;Leasinghyvitykset
+7520;Ajoneuvovuokrat
+7530;"Ajoneuvojen polttoaine"
+7540;"Ajoneuvojen huolto ja korjaus"
+7550;"Renkaat ja autotarvikkeet"
+7560;"Ajoneuvojen julkiset maksut"
+7570;Ajoneuvovakuutukset
+7580;Kolarivahingot
+7590;"Maksetut vahingonkorvaukset"
+7600;"Maksetut ajoneuvokorvaukset"
+7610;"Muut ajoneuvokulut"
+"Atk-laite ja -ohjelmistokulut"
+7640;"Atk-laite- ja ohjelmistoleasing"
+7650;"Atk-laite- ja ohjelmistovuokrat"
+7660;"Atk-ohjelmistot, päivitykset ja ylläpito"
+7670;"Atk-laitehuollot, korjaukset ja asennukset"
+7680;"Atk-laitehankinnat (< 3v. kalusto)"
+7690;"Atk-laitteiden pienhankinnat"
+7700;"Muut atk-laite- ja -ohjelmistokulut"
+"Muut kone- ja kalustokulut"
+7710;"Kone- ja kalustoleasing"
+7720;"Kone- ja kalustovuokrat"
+7730;"Kone- ja kalustohuolto ja korjaus"
+7740;"Kone- ja kalustohankinnat (< 3v. kalusto)"
+7750;"Koneiden ja kaluston pienhankinnat"
+7760;"Maksetut työkalukorvaukset"
+7770;"Muut kone- ja kalustokulut"
+Matkakulut
+7800;Matkaliput
+7810;Taksikulut
+7820;"Hotelli- ym. majoitus"
+7830;"Ruokailut matkalla"
+7840;Matkavakuutukset
+7850;Paikoituskulut
+7860;"Muut matkakulut"
+7870;Kilometrikorvaukset
+7880;Päivärahat
+7890;"Ulkomaan päivärahat"
+7900;Yömatkarahat
+7910;Ateriakorvaukset
+Edustuskulut
+7950;Edustustilaisuudet
+7960;Edustuslahjat
+7970;Edustusmatkat
+7980;Edustustilat
+7990;"Muut edustuskulut"
+Myyntikulut
+8000;"Maksetut myyntiprovisiot"
+8010;Luottokorttiprovisiot
+8020;Myyntirahdit
+8030;Myyntihuolinta
+8040;"Muut myyntikulut"
+Markkinointikulut
+8050;Mainostoimistopalvelut
+8060;Suoramainonta
+8070;Ilmoitusmainonta
+8080;"TV- ja radiomainonta"
+8090;Internetmainonta
+8100;Mainosteippaukset
+8110;Ulkomainonta
+8120;"Mainosmateriaali ja tarvikkeet"
+8130;"Mainoslahjat ja palkinnot"
+8140;"Muut mainoskulut"
+8150;Markkinointitilaisuudet
+8160;Markkinatutkimukset
+8170;"Messut ja näyttelyt"
+8180;Asiakaslehdet
+8190;Asiakasviihde
+8200;"Somisteet, kukat"
+8210;Tavaranäytteet
+8220;"Maksettu markkinointituki"
+8230;"Muut myynnin edistämiskulut"
+8250;Suhdetoimintakulut
+8260;"Kannatusilmoitukset ja -maksut"
+8270;Huomionosoitukset
+8280;Lahjoitukset
+"Tutkimus- ja kehityskulut"
+8300;Tuotekehityspalvelut
+8310;"Patentit, mallisuoja ja tavaramerkit"
+8320;Laaduntarkkailu
+8330;"Sertifiointi ja laatutodistukset"
+8340;Koulutus
+8350;"Muut tutkimus- ja kehityskulut"
+Hallintopalvelut
+8370;Vuokratyövoima
+8380;Taloushallintopalvelut
+8390;Tilintarkastuspalvelut
+8410;"Laki ja konsultointipalvelut"
+8420;"Perintä- ja luottotietopalvelut"
+8430;"Muut hallintopalvelut"
+8440;Viranomaismaksut
+"Muut hallintokulut"
+8450;Kirjat
+8460;Lehdet
+8470;Tietopalvelut
+8480;Jäsenmaksut
+8490;"Muu tiedonhankinta"
+8500;Puhelinkulut
+8510;Matkapuhelinkulut
+8520;Telefaxkulut
+8530;Datasiirtokulut
+8540;"Posti- ja lähettikulut"
+8550;"Arvo-osuuksien hoitokulut"
+8560;"Rahaliikenteen kulut"
+8570;Pyöristyserot
+8580;Vastuuvakuutukset
+8590;Esinevakuutukset
+8600;"Muut vakuutukset"
+8610;"Maksetut vahingonkorvaukset"
+8620;Toimistotarvikkeet
+8630;"Lomakkeet ja painatuskulut"
+8640;Valokopiot
+8650;"Kokous- ja neuvottelukulut"
+8680;"Muut hallintokulut"
+"Muut liikekulut"
+Luottotappiot
+8700;"Myynnin luottotappiot"
+8710;"Yhteisömyynnin luottotappiot"
+8720;"Marginaaliverotusmyynnin luottotappiot"
+8730;"Palautuneet luottotappiot"
+"Vähennyskelpoiset muut liikekulut"
+8740;Yle-vero
+8750;"Poikkeukselliset vähennyskelpoiset kulut"
+8760;"Muut vähennyskelpoiset liikekulut"
+"Vähennyskelvottomat muut liikekulut"
+8770;"Veronkorotukset, vähennyskelvottomat"
+8780;"Sakot, pysäköintivirhemaksut ja muut rangaistusmaksut"
+8790;Fuusiotappio
+8800;"Muut vähennyskelvottomat liikekulut"
+"Käyttöomaisuuden luovutustappiot"
+8840;"Poikkeukselliset käyttöomaisuuden luovutustappiot"
+8850;"Käyttöomaisuuden luovutustappiot"
+8867;"Poikkeukselliset käyttöomaisuuden luovutustappiot (vähennyskelvottomat)"
+8870;"Käyttöomaisuuden luovutustappiot (vähennyskelvottomat)"
+Täsmäytyserot
+8890;Täsmäytyserot
+"Osuus osakkuusyritysten voitosta (tappiosta)"
+8990;"Osuus osakkuusyritysten tuloksesta"
+"Rahoitustuotot ja -kulut"
+"Tuotot osuuksista saman konsernin yrityksissä"
+9000;"Osinkotuotot konserniyrityksiltä"
+9010;"Osuuskorot konserniyrityksiltä"
+9020;"Muut tuotot konserniyrityksiltä"
+"Osuus osakkuusyritysten voitosta (tappiosta)"
+9030;"Osuus osakkuusyritysten tuloksesta"
+"Tuotot osuuksista omistusyhteysyrityksissä"
+9040;"Osinkotuotot omistusyhteysyrityksiltä"
+9050;"Saatu ylijäämä omistusyhteysyrityksiltä"
+9060;"Muut tuotot omistysyhteysyrityksiltä"
+"Tuotot osuuksista muissa omistusyhteysyrityksissä"
+9070;"Tuotot osuuksista muissa omistusyhteysyrityksissä"
+"Tuotot muista pysyvien vastaavien sijoituksista"
+"Saman konsernin yrityksiltä"
+9080;"Sijoitustuotot muista pysyvien vastaavien sijoituksista konserniin"
+Muilta
+9090;"Osinkotuotot (verovapaat)"
+9100;"Saatu ylijäämä osuuskunnista"
+9120;"Voitto-osuus yhtymistä"
+9130;"Luovutusvoitot osuuksista"
+9140;"Muut tuotot pysyvien vastaavien sijoituksista"
+"Muut korko- ja rahoitustuotot"
+"Saman konsernin yrityksiltä"
+9150;"Korko- ja rahoitustuotot konsernisaamisista"
+Muilta
+9160;"Korkotuotot omistusyhteysyrityssaamisista"
+9170;"Korkotuotot myyntisaamisista"
+9180;"Korkotuotot osamaksusaamisista"
+9190;"Korkotuotot lainasaamisista"
+9200;"Korkotuotot henkilökuntasaamisista"
+9210;"Korkotuotot osakaslainasaamisista"
+9220;"Korkotuotot pankkisaamisista"
+9230;"Korkotuotot talletuksista"
+9240;"Palautettava yhteisökorko/palautuskorko"
+9250;"Muut korkotuotot"
+9260;Valuuttakurssivoitot
+9270;"Osinkotuotot rahoitusarvopapereista (verovapaat)"
+9280;"Muut tuotot rahoitusarvopapereista"
+9290;"Muut rahoitustuotot"
+"Arvonalentumiset pysyvien vastaavien sijoituksista"
+9300;"Konserniosuuksien arvonalentumiset"
+9310;"Konsernisaamisten  arvonalentumiset"
+9320;"Omistusyhteysyritysosuuksien arvonalentumiset"
+9330;"Omistusyhteysyrityssaamisten arvonalentumiset"
+9340;"Osakkeiden ja osuuksien arvonalentumiset"
+9350;"Saamisten arvonalentumiset"
+9360;"Arvonalentumisten palautukset"
+"Arvonalentumiset vaihtuvien vastaavien rahoitusarvopapereista"
+9370;"Konserniosuuksien arvonalentumiset"
+9380;"Omistusyhteysyritysosuuksien arvonalentumiset"
+9390;"Osakkeiden ja osuuksien arvonalentumiset"
+9400;"Muiden rahoitusarvopapereiden arvonalentumiset"
+9410;"Arvonalentumisten palautukset"
+"Korkokulut ja muut rahoituskulut"
+"Saman konsernin yrityksille"
+9420;"Korkokulut veloista konserniyrityksille"
+9430;"Muut rahoituskulut konserniyrityksille"
+Muille
+9440;"Korkokulut joukkovelkakirjalainoista"
+9450;"Korkokulut vaihtovelkakirjalainoista"
+9460;"Korkokulut rahoituslaitoslainoista"
+9470;"Korkokulut rahoitusyhtiölainoista"
+9480;"Korkokulut eläkelainoista"
+9490;"Korkokulut ostoveloista"
+9500;"Korkokulut rahoitusvekseleistä"
+9510;"Korkokulut omistusyhteysyrityslainoista"
+9520;"Korkokulut osakaslainoista"
+9530;"Maksettava yhteisökorko / jäännösveron korko"
+9540;"Verojen viivästysseuraamukset"
+9550;"Muut korkokulut"
+9560;"Lainojen hoitokulut"
+9570;Limiittipalkkiot
+9580;Takausprovisiot
+9590;Luottovakuutukset
+9600;Kiinnityskulut
+9610;Perimiskulut
+9620;Kurssitappiot
+9640;Factoring-kulut
+9650;Terminointikulut
+9660;"Saamisten luottotappiot"
+9670;"Muut kulut rahoitusarvopapereista"
+9690;"Muut rahoituskulut"
+Tilinpäätössiirrot
+"Poistoerojen lisäys tai vähennys"
+9750;"Aineettomien hyödykkeiden poistoeron muutos"
+9760;"Rakennusten poistoeron muutos"
+9770;"Koneiden ja kaluston poistoeron muutos"
+9780;"Muiden aineellisten hyödykkeiden poistoeron muutos"
+"Verotusperusteisten varausten lisäys tai vähennys"
+9800;"Käyttöomaisuuden jälleenhankintavarauksen muutos"
+9810;"Toimitilan jälleenhankintavarauksen muutos"
+9820;"Takuuvarauksen muutos"
+9830;"Toimintavarauksen muutos"
+9840;"Hankintamenon muutosvarauksen muutos"
+9850;"Muiden veroitusperusteisten varausten muutos"
+Konserniavustukset
+9880;"Saadut konserniavustukset"
+9890;"Annetut konserniavustukset"
+Tuloverot
+"Tilikauden verot"
+9900;Ennakkoverot
+9910;"Ennakonpidätys työkorvauksista"
+9920;"Veronhyvitys osingoista"
+9930;Lähdeverot
+9940;"Tilikauden verojaksotus"
+9950;"Veronpalautukset / jäännösverot"
+9960;"Muut tuloverot"
+"Laskennalliset verot"
+9970;"Laskennalliset verot"
+"Muut välittömät verot"
+9980;"Varallisuusverot / Muut välittömät verot"
+Vähemmistöosuudet
+9990;Vähemmistöosuudet

@@ -1,0 +1,293 @@
+{
+  "company_name": "Esimerkki Oy",
+  "business_id": "1234567-1",
+  "tilinpaatos_laadittu": {},
+  "tilinpaatokset_vahvistettu": {},
+  "shareholders": [
+    {
+      "name": "Matti Esimerkki",
+      "shares": 100,
+      "ownership": 100
+    }
+  ],
+  "laskuttaja": {
+    "iban": "BE79905000012333",
+    "bic": "TRWIBEBB",
+    "ovt": "003712345671",
+    "operaattori": "003721291126",
+    "katuosoite": "Esimerkkikatu 1 A 2",
+    "postinumero": "00100",
+    "postitoimipaikka": "Helsinki"
+  },
+  "verohallinto": {
+    "iban": "FI5689199710000724",
+    "reference": "RF55 1001 2345 678"
+  },
+  "bank_accounts": [
+    {
+      "ledger": "1910",
+      "name": "Pankkitili 1",
+      "statement_id": "100000002",
+      "role": "checking",
+      "voucher_prefix": "T",
+      "bank": "wise",
+      "label": "Checking Account (EUR)"
+    },
+    {
+      "ledger": "1911",
+      "name": "ALV-tili",
+      "statement_id": "100000004",
+      "role": "savings",
+      "voucher_prefix": "ALV",
+      "bank": "wise",
+      "label": "ALV Savings Account (EUR)",
+      "sync": "alv"
+    },
+    {
+      "ledger": "1912",
+      "name": "Podcast",
+      "statement_id": "100000003",
+      "role": "savings",
+      "voucher_prefix": "BON",
+      "bank": "wise",
+      "label": "Podcast (EUR)",
+      "sync": "kustannuspaikka",
+      "cost_center": "Podcast"
+    },
+    {
+      "ledger": "1984",
+      "name": "Valuuttatili",
+      "statement_id": "100000001",
+      "role": "fx",
+      "voucher_prefix": "USD",
+      "bank": "wise",
+      "currency": "USD",
+      "label": "USD Account (USD)"
+    },
+    {
+      "ledger": "1920",
+      "name": "Pankkitili 2",
+      "statement_id": "79977000012349",
+      "role": "checking",
+      "voucher_prefix": "HO",
+      "bank": "holvi",
+      "iban": "FI9579977000012349",
+      "label": "Holvi (EUR)"
+    }
+  ],
+  "transit_account": "1995 Rahansiirrot matkalla",
+  "alv_kausi": "vuosi",
+  "tilikaudet": [
+    {
+      "nimi": "2025",
+      "alkaa": "2025-02-12",
+      "paattyy": "2025-12-31"
+    },
+    {
+      "nimi": "2026",
+      "alkaa": "2026-01-01",
+      "paattyy": "2026-12-31"
+    }
+  ],
+  "sallitut_vastatilit": [
+    1701,
+    2801,
+    1911,
+    1912,
+    1984,
+    1705,
+    2901,
+    2939,
+    1777,
+    2189,
+    1920,
+    1995
+  ],
+  "incoming_rules": [
+    {
+      "keywords": [
+        "Stripe"
+      ],
+      "account": "1701 Myyntisaamiset"
+    },
+    {
+      "keywords": [
+        "Cashback",
+        "Interest"
+      ],
+      "account": "9220 Korkotuotot pankkisaamisista"
+    },
+    {
+      "keywords": [
+        "Ilmarinen"
+      ],
+      "account": "6130 TyEL-maksut"
+    },
+    {
+      "keywords": [
+        "Moved"
+      ],
+      "account": "2941 Velat osakkaille",
+      "sub_rules": [
+        {
+          "keyword": "Podcast",
+          "account": "1912 Podcast"
+        },
+        {
+          "keyword": "ALV",
+          "account": "1911 ALV-tili"
+        },
+        {
+          "keyword": "Bonus",
+          "account": "1912 Podcast"
+        },
+        {
+          "keyword": "Jar",
+          "account": "2941 Velat osakkaille"
+        }
+      ]
+    }
+  ],
+  "default_incoming_account": "2941 Velat osakkaille",
+  "outgoing_rules": [
+    {
+      "keywords": [
+        "Maventa Oy",
+        "Maventa"
+      ],
+      "account": "2871 Ostovelat",
+      "vat_type": "none"
+    },
+    {
+      "keywords": [
+        "Google*Workspace",
+        "Google Workspace",
+        "Gsuite",
+        "G-suite"
+      ],
+      "account": "7660 Atk-ohjelmistot, päivitykset ja ylläpito",
+      "vat_type": "standard",
+      "is_reverse_charge": true,
+      "vat_category": "eu_service"
+    },
+    {
+      "keywords": [
+        "Hsl Mobiili",
+        "HSL"
+      ],
+      "account": "7800 Matkaliput",
+      "vat_type": "reduced_14"
+    },
+    {
+      "keywords": [
+        "Varma",
+        "Keskinäinen työeläkevakuutusyhtiö Varma"
+      ],
+      "account": "6100 YEL-maksut",
+      "vat_type": "none"
+    },
+    {
+      "keywords": [
+        "Kitsas Oy",
+        "Kitsas"
+      ],
+      "account": "7660 Atk-ohjelmistot, päivitykset ja ylläpito",
+      "vat_type": "standard"
+    },
+    {
+      "keywords": [
+        "Moi HELSINKI",
+        "Moi Mobiili"
+      ],
+      "account": "8510 Matkapuhelinkulut",
+      "vat_type": "standard"
+    },
+    {
+      "keywords": [
+        "DNA"
+      ],
+      "account": "8530 Datasiirtokulut",
+      "vat_type": "standard"
+    },
+    {
+      "keywords": [
+        "Spotify"
+      ],
+      "account": "8490 Muu tiedonhankinta",
+      "vat_type": "none"
+    },
+    {
+      "keywords": [
+        "Hetzner"
+      ],
+      "account": "7660 Atk-ohjelmistot, päivitykset ja ylläpito",
+      "vat_type": "standard",
+      "is_reverse_charge": true,
+      "vat_category": "eu_service"
+    },
+    {
+      "keywords": [
+        "Akateeminen Kirjakauppa"
+      ],
+      "account": "8450 Kirjat",
+      "vat_type": "reduced_14"
+    },
+    {
+      "keywords": [
+        "Helsingin Sanomat"
+      ],
+      "account": "8460 Lehdet",
+      "vat_type": "reduced_10"
+    }
+  ],
+  "default_outgoing_account": "8560 Rahaliikenteen kulut",
+  "vat_rates": {
+    "before_2024_09_01": {
+      "standard": 0.24,
+      "reduced_14": 0.14,
+      "reduced_10": 0.1,
+      "none": 0.0
+    },
+    "after_2024_09_01": {
+      "standard": 0.255,
+      "reduced_14": 0.14,
+      "reduced_10": 0.1,
+      "none": 0.0
+    },
+    "after_2026_01_01": {
+      "standard": 0.255,
+      "reduced_14": 0.135,
+      "reduced_10": 0.1,
+      "none": 0.0
+    }
+  },
+  "budget": {
+    "LIIKEVAIHTO": 10000.0,
+    "MATERIAALIT JA PALVELUT": 1000.0,
+    "HENKILÖSTÖKULUT": 3000.0,
+    "LIIKETOIMINNAN MUUT KULUT": 2000.0
+  },
+  "company_form": "oy",
+  "kotipaikka": "Helsinki",
+  "company_class": "MIKRO",
+  "tilinpaatos_tags": [
+    "MIKRO",
+    "HENKILOSTO",
+    "oypaaoma",
+    "jakokelpoinen",
+    "sahko",
+    "laatija",
+    "ayeiosinko",
+    "oyeiosinko"
+  ],
+  "cost_centers": {
+    "rules": [
+      {
+        "cost_center": "Podcast",
+        "keywords": [
+          "Spotify S4P Payouts"
+        ]
+      }
+    ]
+  }
+}

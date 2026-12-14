@@ -1,0 +1,70 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Ignore year-specific financial data directories (2025, 2026, etc.)
+/[0-9][0-9][0-9][0-9]/
+
+# Caches
+.cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local financial data
+v6/
+
+# Saapuva aineisto: tiliotteet ja tositteet eivät kuulu versionhallintaan
+incoming/
+
+# Wisen lataus purkautuu juureen omalla nimellään, jota vuosihakemisto-
+# sääntö ei kata. Suoja ei saa riippua siitä, mihin tiliote sattuu
+# latautumaan, joten nimi suljetaan pois kaikkialta.
+statement_*.csv
+statement_*_csv/
+
+# Database files
+*.db
+
+# Credentials (Wise PAT, Maventa OAuth2, Stripe secret key, Wise RSA keypair)
+.env
+.env.*
+!.env.example
+keys/
+*.pem
+
+# Generated
+graphify-out/
+
+
+# Kuittien ohituslista (paikallinen, tiedostokohtainen)
+kuitit_ohitetut.json
+
+# Myyntilaskujen asiakas- ja tuoterekisteri sisältää paikallisia yritystietoja
+myyntilasku_rekisteri.json
+myyntilasku_rekisteri.json.tmp
+
+# Jäsennysvälimuistit: johdettua tietoa, syntyy uudelleen itsestään
+kuitit_valimuisti.json
+tositteet_teksti_valimuisti.json
+
+# Backup and temporary files
+*~
+*.bak
+*.backup
+*.swp
+*.swo
+kuitit_kirjatut.json
+myyntilasku_luonnokset.json
+myyntilasku_luonnokset.json.tmp
+
+# Yhtiön oma konfiguraatio: kopioi rebuild_config.example.json
+rebuild_config.json

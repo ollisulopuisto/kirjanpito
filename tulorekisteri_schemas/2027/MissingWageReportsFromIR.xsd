@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:mwrfir="http://www.tulorekisteri.fi/2027/1/MissingWageReportsFromIR" xmlns:mwrfirt="http://www.tulorekisteri.fi/2027/1/MissingWageReportsFromIRTypes" xmlns:irct="http://www.tulorekisteri.fi/2017/1/IRCommonTypes" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" targetNamespace="http://www.tulorekisteri.fi/2027/1/MissingWageReportsFromIR">
+	<xs:import namespace="http://www.tulorekisteri.fi/2027/1/MissingWageReportsFromIRTypes" schemaLocation="MissingWageReportsFromIRTypes.xsd"/>
+	<xs:element name="MissingWageReportsFromIR" type="mwrfirt:MissingWageReportsFromIR"/>
+</xs:schema>

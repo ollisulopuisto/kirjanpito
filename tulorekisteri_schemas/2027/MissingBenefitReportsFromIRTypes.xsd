@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:mbrfirt="http://www.tulorekisteri.fi/2027/1/MissingBenefitReportsFromIRTypes" xmlns:irct="http://www.tulorekisteri.fi/2017/1/IRCommonTypes" xmlns:smt="http://www.tulorekisteri.fi/2017/1/StatusMessageTypes" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" targetNamespace="http://www.tulorekisteri.fi/2027/1/MissingBenefitReportsFromIRTypes">
+	<xs:import namespace="http://www.tulorekisteri.fi/2017/1/IRCommonTypes" schemaLocation="IRCommonTypes.xsd"/>
+	<xs:import namespace="http://www.tulorekisteri.fi/2017/1/StatusMessageTypes" schemaLocation="StatusMessageTypes.xsd"/>
+	<xs:import namespace="http://www.w3.org/2000/09/xmldsig#" schemaLocation="xmldsig-core-schema.xsd"/>
+	<xs:complexType name="MissingBenefitReportsFromIR">
+		<xs:sequence>
+			<xs:element name="Subscription" type="mbrfirt:Subscription" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="Query" type="mbrfirt:Query" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="Summary" type="mbrfirt:Summary" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="MessageErrors" type="smt:MessageErrors" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="DeliveryErrors" type="smt:DeliveryErrors" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="IncomeEarners" type="mbrfirt:IncomeEarners" minOccurs="0" maxOccurs="1"/>
+			<xs:element ref="ds:Signature" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Subscription">
+		<xs:sequence>
+			<xs:element name="QueryDataType" type="xs:int" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="QueryProfile" type="irct:String40" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="ProductionEnvironment" type="irct:trueOrFalse" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="IRMainSubscriptionId" type="irct:Guid" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="IRSubscriptionId" type="irct:Guid" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="MainSubscriptionId" type="irct:String40" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="SubscriptionId" type="irct:String40" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Query">
+		<xs:sequence>
+			<xs:element name="IRQueryId" type="irct:Guid" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="QueryTimestamp" type="xs:dateTime" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="QueryTimespanStart" type="xs:dateTime" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="QueryTimespanEnd" type="xs:dateTime" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Summary">
+		<xs:sequence>
+			<xs:element name="NrOfIncomeEarners" type="xs:int" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="IncomeEarners">
+		<xs:sequence>
+			<xs:element name="IncomeEarner" type="mbrfirt:IncomeEarner" minOccurs="1" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="IncomeEarner">
+		<xs:sequence>
+			<xs:element name="IncomeEarnerId" type="mbrfirt:Id" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="MissingDataPeriods" type="mbrfirt:MissingDataPeriods" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Id">
+		<xs:sequence>
+			<xs:element name="Type" type="xs:int" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="Code" type="irct:String30" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="CountryCode" type="irct:String2" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="CountryName" type="irct:String70" minOccurs="0" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="MissingDataPeriods">
+		<xs:sequence>
+			<xs:element name="MissingDataPeriod" type="mbrfirt:MissingDataPeriod" minOccurs="1" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="MissingDataPeriod">
+		<xs:sequence>
+			<xs:element name="Payer" type="mbrfirt:Payer" minOccurs="0" maxOccurs="1"/>
+			<xs:element name="StartDate" type="xs:date" minOccurs="1" maxOccurs="1"/>
+			<xs:element name="EndDate" type="xs:date" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Payer">
+		<xs:sequence>
+			<xs:element name="PayerId" type="mbrfirt:Id" minOccurs="1" maxOccurs="1"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>

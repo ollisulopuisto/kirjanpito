@@ -1,0 +1,103 @@
+"""Delayed rebuild work must retain its requested year and report failure."""
+from types import SimpleNamespace
+
+import pytest
+
+import app
+
+
+def make_app():
+    labels, workers, refreshed, notices = [], [], [], []
+    async def refresh(stdout):
+        refreshed.append(stdout)
+    def query(selector, *args):
+        if selector == '#cb-finalize':
+            return SimpleNamespace(value=True)
+        return SimpleNamespace(update=labels.append)
+    fake = SimpleNamespace(selected_year='2025', query_one=query,
+        run_worker=workers.append, refresh_all_data=refresh,
+        notify=lambda *a, **kw: notices.append((a, kw)))
+    return fake, labels, workers, refreshed, notices
+
+
+@pytest.mark.asyncio
+async def test_queued_rebuild_keeps_requested_year(tmp_path, monkeypatch):
+    monkeypatch.setattr(app, 'dir_path', str(tmp_path))
+    fake, _labels, workers, refreshed, notices = make_app()
+    commands = []
+    def process(cmd, **kwargs):
+        commands.append((cmd, kwargs))
+        return SimpleNamespace(returncode=0, stdout='done', stderr='')
+    monkeypatch.setattr(app.subprocess, 'run', process)
+    app.BookkeepingApp.run_rebuild(fake)
+    fake.selected_year = '2026'
+    await workers[0]
+    assert commands[0][0][-3:] == ['--year', '2025', '--finalize']
+    assert commands[0][1]['cwd'] == str(tmp_path)
+    assert not refreshed
+    assert notices[-1][1]['severity'] == 'warning'
+
+
+@pytest.mark.asyncio
+async def test_failed_rebuild_does_not_refresh_as_success(monkeypatch):
+    fake, labels, workers, refreshed, notices = make_app()
+    monkeypatch.setattr(app.subprocess, 'run', lambda *a, **kw:
+        SimpleNamespace(returncode=2, stdout='partial', stderr='broken [red]input'))
+    app.BookkeepingApp.run_rebuild(fake)
+    await workers[0]
+    assert not refreshed
+    assert '2' in labels[-1] and 'broken' in labels[-1]
+    assert '\\[red]input' in labels[-1]
+    assert notices[-1][1]['severity'] == 'error'
+
+
+@pytest.mark.asyncio
+async def test_successful_current_year_rebuild_refreshes_once(monkeypatch):
+    fake, _labels, workers, refreshed, notices = make_app()
+    monkeypatch.setattr(app.subprocess, 'run', lambda *a, **kw:
+        SimpleNamespace(returncode=0, stdout='done', stderr=''))
+    app.BookkeepingApp.run_rebuild(fake)
+    await workers[0]
+    assert refreshed == ['done'] and not notices
+
+
+@pytest.mark.asyncio
+async def test_year_switch_during_process_does_not_refresh_other_year(monkeypatch):
+    fake, _labels, workers, refreshed, notices = make_app()
+    def process(*a, **kw):
+        fake.selected_year = '2026'
+        return SimpleNamespace(returncode=0, stdout='old year', stderr='')
+    monkeypatch.setattr(app.subprocess, 'run', process)
+    app.BookkeepingApp.run_rebuild(fake)
+    await workers[0]
+    assert not refreshed and notices[-1][1]['severity'] == 'warning'
+
+
+@pytest.mark.asyncio
+async def test_launch_error_after_switch_does_not_overwrite_current_label(monkeypatch):
+    fake, labels, workers, refreshed, notices = make_app()
+    def process(*a, **kw):
+        fake.selected_year = '2026'
+        raise OSError('cannot launch')
+    monkeypatch.setattr(app.subprocess, 'run', process)
+    app.BookkeepingApp.run_rebuild(fake)
+    initial = list(labels)
+    await workers[0]
+    assert labels == initial and not refreshed
+    assert notices[-1][1]['severity'] == 'error'
+
+
+@pytest.mark.asyncio
+async def test_internal_refresh_bug_is_not_reported_as_failed_rebuild(monkeypatch):
+    fake, _labels, workers, _refreshed, notices = make_app()
+
+    async def broken(stdout):
+        raise RuntimeError('synthetic refresh bug')
+
+    fake.refresh_all_data = broken
+    monkeypatch.setattr(app.subprocess, 'run', lambda *a, **kw:
+        SimpleNamespace(returncode=0, stdout='done', stderr=''))
+    app.BookkeepingApp.run_rebuild(fake)
+    with pytest.raises(RuntimeError, match='synthetic refresh bug'):
+        await workers[0]
+    assert not notices

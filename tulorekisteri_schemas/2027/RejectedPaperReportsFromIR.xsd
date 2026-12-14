@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:rprfir="http://www.tulorekisteri.fi/2019/1/RejectedPaperReportsFromIR" xmlns:rprfirt="http://www.tulorekisteri.fi/2019/1/RejectedPaperReportsFromIRTypes" xmlns:irct="http://www.tulorekisteri.fi/2017/1/IRCommonTypes" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" targetNamespace="http://www.tulorekisteri.fi/2019/1/RejectedPaperReportsFromIR">
+	<xs:import namespace="http://www.tulorekisteri.fi/2019/1/RejectedPaperReportsFromIRTypes" schemaLocation="RejectedPaperReportsFromIRTypes.xsd"/>
+	<xs:element name="RejectedPaperReportsFromIR" type="rprfirt:RejectedPaperReportsFromIR"/>
+</xs:schema>
