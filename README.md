@@ -112,7 +112,8 @@ alkusaldoiksi. TUI ajaa sen tarvittaessa itse.
 ### ALV-kantojen tarkistus
 
 Tilikauden `raportit/alv_tarkistettavat.csv` luettelee epäselvät kotimaan
-myyntitositteet ja täsmäämättömät lähde-erittelyt. Ehdotetut kannat ovat
+myyntitositteet, ALV-kirjaukset ilman myyntiriviä ja täsmäämättömät
+lähde-erittelyt. Ehdotetut kannat ovat
 vain yhden verokannan senttipyöristysosumia, eivät vahvistettuja kantoja.
 Tarkista lista ennen ilmoittamista. Ilman vahvistettua erittelyä ohjelma
 säilyttää laskelmassa vanhan luokittelun ja kirjatut summat.
@@ -131,7 +132,9 @@ paikalliseen `<tilikausi>/alv_vahvistetut_kannat.json`-tiedostoon esimerkiksi:
 }
 ```
 
-Tosite, päivä ja nettopohja ovat päiväkirjan tietoja. `source` on tarkistetun
+Tosite, päivä ja nettopohja ovat alkuperäisen päiväkirjan tietoja. Lista ja
+erittely käyttävät alkuperäisiä tositetunnuksia myös tilikauden lukituksessa.
+`source` on tarkistetun
 laskun tunniste; ohjelma ei hae lähdettä automaattisesti. Erittelyn senttien
 ja etumerkkien on täsmättävä kirjattuun veroon. Sekakantaiselle laskulle
 anna veroerä kullekin kannalle; hyvityksessä summat ovat negatiivisia.

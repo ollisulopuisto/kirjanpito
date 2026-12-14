@@ -75,3 +75,15 @@ def test_stale_or_ineligible_voucher_ids_are_visible():
     })
     assert report == calculate_vat(rows, {})
     assert [row[0] for row in review] == ['ML1/26', 'ML2/26']
+
+
+def test_review_includes_vat_only_correction_with_no_sales_row():
+    rows = [
+        {'Pvm': '01.02.2026', 'Tosite': 'T9/26', 'Tili': '2939 ALV', 'Debet': Decimal('0.05')},
+        {'Pvm': '01.02.2026', 'Tosite': 'T9/26', 'Tili': '1701 Saamiset', 'Kredit': Decimal('0.05')},
+    ]
+    review = []
+    report = calculate_vat(rows, {}, review=review)
+    assert report == calculate_vat(rows, {})
+    assert report['301_standard'] == report['301'] == report['308'] == Decimal('-0.05')
+    assert review == [('T9/26', '01.02.2026', '0', '-0.05', '301_standard', '', 'Ei myyntirivejä')]

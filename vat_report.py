@@ -183,10 +183,11 @@ def calculate_vat(journal_rows, config, *, review=None, verified_splits=None):
                         report[field] += amount
                 else:
                     report[bucket] += vat_payable_kred
-                    if review is not None and (sales_kred or supplied):
+                    if review is not None:
                         possible = possible_vat_rates(sales_kred, vat_payable_kred)
                         if supplied or len(sales_rows) > 1 or len(possible) != 1 or RATE_FIELDS[possible[0]] != bucket:
                             reason = ("Lähde-erittely ei täsmää" if supplied
+                                      else "Ei myyntirivejä" if not sales_rows
                                       else "Useita myyntirivejä, tarkista lähde-erittely" if len(sales_rows) > 1
                                       else "Useita mahdollisia verokantoja" if len(possible) > 1
                                       else "Yhtä täsmäävää verokantaa ei voitu vahvistaa")
