@@ -1,7 +1,7 @@
 import collections
 import csv
 import os
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from csv_safety import escape_row
 
@@ -55,42 +55,6 @@ def resolve_vat_category(desc, account_num, config):
         return "noneu_goods"
     else:
         return "noneu_service"
-
-
-
-_DOMESTIC_VAT_RATES = (
-    (Decimal("0.255"), "301_standard"),
-    (Decimal("0.24"), "301_standard"),
-    (Decimal("0.14"), "301_14"),
-    (Decimal("0.135"), "301_14"),
-    (Decimal("0.10"), "301_10"),
-)
-
-
-def _domestic_vat_field(net, vat):
-    ratio = vat / net
-    legacy_field = next(
-        (field for rate, field in _DOMESTIC_VAT_RATES if rate != Decimal("0.135")
-         and abs(ratio - rate) < Decimal("0.02")),
-        "301_standard",
-    )
-    # Journal amounts have already been rounded to cents. On a small sale the
-    # ratio can otherwise miss the correct band, including on credit notes.
-    matches = [
-        (abs(net * rate - vat), field)
-        for rate, field in _DOMESTIC_VAT_RATES
-        if (net * rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == vat
-    ]
-    # Keep a compatible existing bucket, especially 10% on small sales.
-    # Only rescue the reduced bucket from a standard fallback that cannot
-    # produce the recorded cents. Without a match keep the legacy heuristic.
-    if legacy_field == "301_standard" and matches and not any(
-        field == legacy_field for _, field in matches
-    ):
-        nearest = min(distance for distance, _ in matches)
-        if {field for distance, field in matches if distance == nearest} == {"301_14"}:
-            return "301_14"
-    return legacy_field
 
 
 def reduced_vat_label(year):
@@ -198,8 +162,17 @@ def calculate_vat(journal_rows, config):
 
             if vat_payable_kred != Decimal("0.00"):
                 if sales_kred != Decimal("0.00"):
-                    field = _domestic_vat_field(sales_kred, vat_payable_kred)
-                    report[field] += vat_payable_kred
+                    ratio = vat_payable_kred / sales_kred
+                    if abs(ratio - Decimal("0.255")) < Decimal("0.02") or abs(
+                        ratio - Decimal("0.24")
+                    ) < Decimal("0.02"):
+                        report["301_standard"] += vat_payable_kred
+                    elif abs(ratio - Decimal("0.14")) < Decimal("0.02"):
+                        report["301_14"] += vat_payable_kred
+                    elif abs(ratio - Decimal("0.10")) < Decimal("0.02"):
+                        report["301_10"] += vat_payable_kred
+                    else:
+                        report["301_standard"] += vat_payable_kred
                 else:
                     report["301_standard"] += vat_payable_kred
 

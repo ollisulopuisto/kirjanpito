@@ -31,7 +31,7 @@ and this project adheres to [Calendar Versioning](https://calver.org/).
 - Testit aiemmin testaamattomille moduuleille: `tests/test_diagnostics.py` (16 testiä: summien jäsennys, pääkirjan luku, kaikkien yhdeksän tarkistuksen tulosteet), `tests/test_sales_invoice_registry.py` (12 testiä: rekisterin lataus, tallennus, duplikaattitarkistukset), `tests/test_import_kitsas.py` (5 testiä: kopiointi, vuoden poiminta, peruutus, virheet) ja `tests/test_check_dups.py` (6 testiä: ryhmittely, summat, aikaikkuna).
 
 ### Fixed
-- **ALV-raportti:** senttipyöristys ei enää siirrä tunnistettavaa 13,5 %:n myyntiä yleiseen verokantaan. Vuoden 2026 ja sitä uudempien raporttien alennetun verokannan selite on 13,5 %; CSV-rivitunnus säilyy ennallaan.
+- **ALV-raportti:** Vuoden 2026 ja sitä uudempien raporttien alennetun verokannan selite on 13,5 %. CSV-rivitunnus ja summien luokittelu säilyvät ennallaan.
 - **Tuloslaskelman CSV/PDF, erät 9000-:** RAHOITUSTUOTOT JA -KULUT -otsikko näytti aina 0,00, tuloverot listattiin rahoituserien alle ja viimeinen rivi oli nimetty "ennen veroja", vaikka verot oli vähennetty. Nyt rakenne on PMA:n kaavan mukainen: rahoituserät nettona (kulut negatiivisina), *Voitto (-tappio) ennen tilinpäätössiirtoja ja veroja*, tilinpäätössiirrot, tuloverot ja *TILIKAUDEN VOITTO (-TAPPIO)*.
 - Queued report printing retains its requested fiscal year and does not refresh the current view from failed or old-year output.
 - Budget comparison shows an explicit read error instead of reporting differences against sample numbers when settings are unreadable; explicit empty budgets retain zero amounts.

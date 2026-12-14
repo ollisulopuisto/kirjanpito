@@ -360,18 +360,15 @@ def _domestic_sale(net, tax, date='01.02.2026', voucher='ML1/26'):
     ]
 
 
-def test_domestic_vat_small_rounded_reduced_rate():
-    report = calculate_vat(_domestic_sale('0.25', '0.03'), TEST_CONFIG)
-    assert report['301_14'] == Decimal('0.03')
-    assert report['301_standard'] == 0
-    assert report['301'] == report['308'] == Decimal('0.03')
-
-
-def test_ambiguous_small_vat_preserves_existing_ten_percent_and_credit():
-    report = calculate_vat(_domestic_sale('0.17', '0.02'), TEST_CONFIG)
-    assert report['301_10'] == Decimal('0.02')
-    credit = calculate_vat(_domestic_sale('-0.25', '-0.03'), TEST_CONFIG)
-    assert credit['301_14'] == Decimal('-0.03')
+def test_ambiguous_small_vat_does_not_change_buckets():
+    for net, vat, bucket in (
+        ('0.16', '0.02', '301_14'),
+        ('0.17', '0.02', '301_10'),
+        ('0.25', '0.03', '301_standard'),
+        ('-0.25', '-0.03', '301_standard'),
+    ):
+        report = calculate_vat(_domestic_sale(net, vat), TEST_CONFIG)
+        assert report[bucket] == report['301'] == Decimal(vat)
 
 
 def test_vat_report_uses_2026_reduced_field_label_in_csv_and_pdf(tmp_path):
