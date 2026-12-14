@@ -55,6 +55,9 @@ def _year_dirs(root):
 # Oikea datajuuri ennen kuin testit eristävät ympäristön: vartija valvoo
 # sitä, myös kun juuri on asetettu ~/.config/kirjanpito/.env:ssä.
 _REAL_ROOT = project_root()
+# CI-ajureilla (GitHub Actions) XDG_CONFIG_HOME on asetettu valmiiksi; vain
+# testin itse vaihtama arvo saa ohjata juuren.
+_SESSION_XDG = os.environ.get("XDG_CONFIG_HOME")
 def _seed_test_root():
     """Uusi väliaikainen juuri koodin mukana tulevin pohjin, kuten ennen koodin hakemistossa.
 
@@ -158,14 +161,17 @@ def ignore_users_data_root():
     real, real_default = paths._root_from_user_env, paths._default_root
     # Testi, joka asettaa oman XDG_CONFIG_HOMEn, saa lukea sen. Muuten
     # oletusjuuri on väliaikainen: ei käyttäjän ~/.config/kirjanpitoa.
-    paths._root_from_user_env = lambda: real() if os.environ.get("XDG_CONFIG_HOME") else None
+    def test_set_xdg():
+        return os.environ.get("XDG_CONFIG_HOME") not in (None, _SESSION_XDG)
+
+    paths._root_from_user_env = lambda: real() if test_set_xdg() else None
     test_root = _seed_test_root()
     # load_dotenv kirjoittaa .env-arvot os.environiin; ilman palautusta
     # KIRJANPITO_ROOT vuotaisi seuraaviin testeihin ja osoittaisi oikeaan dataan.
     saved_env = dict(os.environ)
     for key in ("KIRJANPITO_ROOT", "KIRJANPITO_KUITIT"):
         os.environ.pop(key, None)
-    paths._default_root = lambda: real_default() if os.environ.get("XDG_CONFIG_HOME") else test_root
+    paths._default_root = lambda: real_default() if test_set_xdg() else test_root
     yield
     paths._root_from_user_env, paths._default_root = real, real_default
     os.environ.clear()
