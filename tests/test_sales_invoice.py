@@ -383,3 +383,11 @@ def test_buyer_reference_is_saved_and_carried_to_a_copy(tmp_path):
     assert "Asiakkaan viite" in text
     sidecar = os.path.splitext(result["pdf_path"])[0] + ".json"
     assert si.invoice_template(sidecar)["asiakkaan_viite"] == "Riikka Virranta / Suomen Lehdistö"
+
+
+def test_zero_rate_row_needs_an_exemption_reason(tmp_path):
+    data = {**DATA, "rivit": [{"kuvaus": "Artikkeli", "hinta": "500", "alv": "0"}]}
+    with pytest.raises(si.SalesInvoiceError, match="verottomuuden peruste"):
+        build(tmp_path, data)
+    data["rivit"][0]["alv_peruste"] = "Veroton, AVL 45 §"
+    assert build(tmp_path, data).rows[0].vat_exemption_reason == "Veroton, AVL 45 §"

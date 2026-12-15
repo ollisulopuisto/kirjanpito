@@ -227,6 +227,15 @@ def build_invoice(data, config=None, root_dir=None, today=None):
             )
         )
 
+    # EN 16931 vaatii jokaiselle riville ALV-luokan (BR-CO-04). Nollarivi ilman
+    # perustetta ei saa luokkaa, ja operaattori hylkää laskun vasta lähetettäessä.
+    for index, row in enumerate(rows, start=1):
+        if row.vat_rate == 0 and not row.vat_exemption_reason:
+            raise SalesInvoiceError(
+                f"Rivin {index} ({row.description}) ALV on 0 %: anna verottomuuden "
+                "peruste (alv_peruste), esim. \"Veroton, AVL 45 §\"."
+            )
+
     invoice_date = _date(data["paiva"], "paiva") if data.get("paiva") else today
     year = _fiscal_year(invoice_date)
     number = str(data.get("laskun_numero") or next_invoice_number(root_dir, year))

@@ -1904,6 +1904,10 @@ class SalesInvoiceModal(ModalScreen):
         self.year = str(year)
         self.template = template
         self.draft_id = (template or {}).get("id")
+        # Lähettämättömän laskun muokkaus: sama numero ja viite, tiedostot korvataan.
+        self.edit_number = (template or {}).get("muokkaa_numero")
+        self.edit_reference = (template or {}).get("muokkaa_viite")
+        self.edit_sidecar = (template or {}).get("muokkaa_tiedosto")
         self.template_client_id = None
         saved_ids = {c.get("id") for c in registry.load_registry(dir_path)["clients"]}
         if template and template.get("asiakas_id") in saved_ids:
@@ -1959,7 +1963,9 @@ class SalesInvoiceModal(ModalScreen):
         if template.get("maksuaika_paivia"):
             due_days = template["maksuaika_paivia"]
         title = "Uusi myyntilasku"
-        if self.draft_id:
+        if self.edit_number:
+            title = f"Muokkaa laskua {self.edit_number} (lähettämätön)"
+        elif self.draft_id:
             title += " (luonnos)"
         elif template.get("laskun_numero"):
             title += f" (pohjana lasku {template['laskun_numero']})"
@@ -2213,9 +2219,18 @@ class SalesInvoiceModal(ModalScreen):
                     for line in self.invoice_rows
                 ],
             }
+            edit_number = getattr(self, "edit_number", None)
+            if edit_number:
+                data["laskun_numero"] = edit_number
+                data["viite"] = self.edit_reference
             invoice = build_invoice(data, root_dir=dir_path)
             warnings = validate(invoice)
-            result = save_invoice(invoice, root_dir=dir_path, notes=data["huomautus"], xml=True)
+            result = save_invoice(
+                invoice, root_dir=dir_path, notes=data["huomautus"], xml=True,
+                overwrite=bool(edit_number),
+            )
+            if edit_number and self.edit_sidecar:
+                _retire_replaced_invoice(self.edit_sidecar, result)
         except (OSError, ValueError, InvalidOperation) as exc:
             status.update(f"[red]Laskun luonti epäonnistui: {escape(str(exc))}[/red]")
             return
@@ -2230,6 +2245,21 @@ class SalesInvoiceModal(ModalScreen):
 
     def action_cancel(self) -> None:
         self.dismiss(None)
+
+
+def _retire_replaced_invoice(old_sidecar: str, result: dict) -> None:
+    """Muokatun laskun vanhat tiedostot pois, jos nimi vaihtui (esim. asiakas vaihtui).
+
+    Saman nimiset tiedostot save_invoice on jo korvannut. Eri nimiset
+    nimetään .korvattu-päätteisiksi, jottei samalla numerolla jää kahta laskua.
+    """
+    old_stem = os.path.splitext(old_sidecar)[0]
+    if old_stem == os.path.splitext(result["pdf_path"])[0]:
+        return
+    for ext in (".json", ".pdf", ".xml"):
+        path = old_stem + ext
+        if os.path.exists(path):
+            os.replace(path, path + ".korvattu")
 
 
 class SalesInvoiceLineModal(ModalScreen):
@@ -3522,6 +3552,14 @@ class BookkeepingApp(App):
                         "Kopioi uuden pohjaksi (l)",
                         id="btn-sales-copy",
                     )
+                    yield Button(
+                        "Näytä PDF (Enter)",
+                        id="btn-sales-open-pdf",
+                    )
+                    yield Button(
+                        "Muokkaa lähettämätöntä",
+                        id="btn-sales-edit-unsent",
+                    )
                 yield Label(
                     "Asiakkaat ja tuotteet tallentuvat paikalliseen rekisteriin. "
                     "Laskujen lähetys ja kirjaaminen tehdään erikseen."
@@ -3871,6 +3909,14 @@ class BookkeepingApp(App):
 
         if btn_id == "btn-sales-copy":
             self.copy_selected_sales_invoice()
+            return
+
+        if btn_id == "btn-sales-open-pdf":
+            self.open_selected_sales_invoice_pdf()
+            return
+
+        if btn_id == "btn-sales-edit-unsent":
+            self.edit_selected_unsent_sales_invoice()
             return
 
         if btn_id == "btn-sales-register-client":
@@ -5524,6 +5570,38 @@ class BookkeepingApp(App):
 
         self.push_screen(SalesInvoiceModal(self.selected_year, template), completed)
 
+    def edit_selected_unsent_sales_invoice(self) -> None:
+        """Avaa lähettämättömän laskun lomakkeelle; tallennus pitää numeron ja viitteen."""
+        import json
+
+        from sales_invoice import invoice_template
+
+        sidecar_path = BookkeepingApp._selected_sales_invoice_sidecar(self)
+        if not sidecar_path:
+            return
+        try:
+            with open(sidecar_path, encoding="utf-8") as f:
+                data = json.load(f)
+            template = invoice_template(sidecar_path)
+        except (OSError, ValueError) as exc:
+            self.notify(f"Laskua ei voitu lukea: {escape(str(exc))}", severity="warning")
+            return
+        _, marked_paid = self._sales_payment_state(os.path.dirname(sidecar_path))
+        if data.get("sent") or os.path.basename(sidecar_path) in marked_paid:
+            self.notify(
+                "Vain lähettämätöntä laskua voi muokata. Lähetetylle tee "
+                "tarvittaessa hyvityslasku ja uusi lasku.",
+                severity="warning",
+            )
+            return
+        template.update(
+            paiva=data.get("invoice_date"),
+            muokkaa_numero=str(data.get("invoice_number") or ""),
+            muokkaa_viite=data.get("reference_number"),
+            muokkaa_tiedosto=sidecar_path,
+        )
+        self.create_sales_invoice(template)
+
     def copy_selected_sales_invoice(self) -> None:
         from sales_invoice import invoice_template
 
@@ -5775,6 +5853,25 @@ class BookkeepingApp(App):
             self.notify("Valitse laskurivi.", severity="warning")
             return None
         return os.path.join(directory, filename)
+
+    @on(DataTable.RowSelected, "#sales-invoices-table")
+    def _sales_invoice_row_selected(self) -> None:
+        self.open_selected_sales_invoice_pdf()
+
+    def open_selected_sales_invoice_pdf(self) -> None:
+        """Avaa valitun laskun PDF:n järjestelmän katseluohjelmaan (esikatselu ennen lähetystä)."""
+        sidecar_path = BookkeepingApp._selected_sales_invoice_sidecar(self)
+        if not sidecar_path:
+            return
+        pdf = os.path.splitext(sidecar_path)[0] + ".pdf"
+        if not os.path.exists(pdf):
+            self.notify(f"PDF:ää ei löydy: {escape(os.path.basename(pdf))}", severity="warning")
+            return
+        opener = "open" if sys.platform == "darwin" else "xdg-open"
+        try:
+            subprocess.Popen([opener, pdf], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as exc:
+            self.notify(f"PDF:n avaus epäonnistui: {escape(str(exc))}", severity="error")
 
     def mark_selected_sales_invoice_sent(self) -> None:
         sidecar_path = BookkeepingApp._selected_sales_invoice_sidecar(self)
