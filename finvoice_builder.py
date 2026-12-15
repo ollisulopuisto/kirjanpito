@@ -68,10 +68,16 @@ def _vat_id(y_tunnus):
 
 
 def _vat_code(rate, exempt_reasons):
-    """EN 16931 -verokoodi: S verollinen, E veroton perusteineen, muuten ei koodia."""
+    """EN 16931 -verokoodi: S verollinen, E veroton perusteineen.
+
+    Nollakanta ilman perustetta ei kelpaa (BR-47, BR-CO-04): ilman koodia
+    operaattori hylkää laskun, joten virhe nostetaan jo tässä.
+    """
     if Decimal(rate) > 0:
         return "S"
-    return "E" if exempt_reasons else None
+    if not exempt_reasons:
+        raise ValueError("ALV 0 % ilman verottomuuden perustetta: EN 16931 vaatii ALV-luokan.")
+    return "E"
 
 
 def build_finvoice(invoice) -> str:
