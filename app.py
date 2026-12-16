@@ -2710,11 +2710,14 @@ class ExpenseClaimModal(ModalScreen):
         border: thick $primary; background: $surface; padding: 1 2;
     }
     #expense-form .expense-row { height: auto; }
-    #expense-form .expense-row Input { width: 1fr; }
+    #expense-form .expense-field { width: 1fr; height: auto; margin-right: 1; }
     #expense-status { height: auto; min-height: 1; margin-top: 1; }
     #expense-buttons { height: 3; margin-top: 1; }
     """
-    BINDINGS: ClassVar[list] = [("escape", "cancel", "Peruuta")]
+    BINDINGS: ClassVar[list] = [
+        ("escape", "cancel", "Peruuta"),
+        Binding("ctrl+s", "create", "Luo ja kirjaa", priority=True),
+    ]
 
     def __init__(self, claimant: str = "", company: str = ""):
         super().__init__()
@@ -2728,28 +2731,31 @@ class ExpenseClaimModal(ModalScreen):
 
         with Vertical(id="expense-form"):
             yield Label("[bold]Uusi kululasku[/bold]  ostos omilla rahoilla, esim. käytetty laite käteisellä")
+            def field(label: str, widget):
+                return Vertical(Label(label), widget, classes="expense-field")
+
             yield Horizontal(
-                Input(value=f"{date.today():%d.%m.%Y}", placeholder="Ostopäivä *", id="expense-date"),
-                Input(placeholder="Myyjä *", id="expense-seller"),
+                field("Ostopäivä *", Input(value=f"{date.today():%d.%m.%Y}", placeholder="pp.kk.vvvv", id="expense-date")),
+                field("Myyjä *", Input(placeholder="nimi tai nimimerkki", id="expense-seller")),
                 classes="expense-row",
             )
-            yield Input(placeholder="Mitä ostettiin * (esim. käytetty kannettava, merkki ja malli)", id="expense-description")
+            yield field("Mitä ostettiin *", Input(placeholder="esim. käytetty kannettava, merkki ja malli", id="expense-description"))
             yield Horizontal(
-                Input(placeholder="Summa € *", id="expense-amount"),
-                Input(value="0", placeholder="ALV %", id="expense-vat"),
-                Input(value="7690", placeholder="Kulutili", id="expense-account"),
+                field("Summa € *", Input(placeholder="75,00", id="expense-amount")),
+                field("ALV %", Input(value="0", id="expense-vat")),
+                field("Kulutili", Input(value="7690", id="expense-account")),
                 classes="expense-row",
             )
-            yield Select([(m, m) for m in PAYMENT_METHODS], value=PAYMENT_METHODS[0],
-                         allow_blank=False, id="expense-payment")
-            yield Input(placeholder="Liitteet: kuvat tai PDF:t (raahaa tiedostot tähän)", id="expense-attachments")
+            yield field("Maksutapa", Select([(m, m) for m in PAYMENT_METHODS], value=PAYMENT_METHODS[0],
+                                           allow_blank=False, id="expense-payment"))
+            yield field("Liitteet", Input(placeholder="kuvat tai PDF:t, raahaa tiedostot tähän", id="expense-attachments"))
             yield Static(
                 "Käytetystä tavarasta ei yleensä saa vähentää ALV:tä: jätä 0. "
                 "Liitteeksi esim. kuvakaappaus myynti-ilmoituksesta ja viesteistä.",
                 id="expense-status",
             )
             yield Horizontal(
-                Button("Luo tosite ja kirjaa", id="btn-expense-create", variant="primary"),
+                Button("Luo tosite ja kirjaa (Ctrl+S)", id="btn-expense-create", variant="primary"),
                 Button("Peruuta", id="btn-expense-cancel"),
                 id="expense-buttons",
             )
@@ -2792,7 +2798,7 @@ class ExpenseClaimModal(ModalScreen):
         return claim
 
     @on(Button.Pressed, "#btn-expense-create")
-    def on_create(self) -> None:
+    def action_create(self) -> None:
         import expense_claim as ec
 
         try:

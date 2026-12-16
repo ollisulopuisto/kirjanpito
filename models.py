@@ -79,6 +79,8 @@ class IncomingInvoice(BaseModel):
     profile_name: str | None = None
     # 2880 ei ole tilikartassa lainkaan; Ostovelat on 2871.
     suggested_credit_account: int = 2871  # Ostovelat
+    # Mitä ostettiin, jos se tiedetään (kululasku). Menee tositteen selitteeseen.
+    description: str | None = None
 
 
 class SalesInvoiceRow(BaseModel):
