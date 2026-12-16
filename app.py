@@ -2693,6 +2693,116 @@ def scan_receipt_folder(
     return rows
 
 
+class ExpenseClaimModal(ModalScreen):
+    """Kululasku: ostosta tehdään tosite, joka kirjataan sitten kuittina (2941)."""
+
+    CSS = """
+    ExpenseClaimModal { align: center middle; }
+    #expense-form {
+        width: 90%; max-width: 90; height: auto; max-height: 90%;
+        border: thick $primary; background: $surface; padding: 1 2;
+    }
+    #expense-form .expense-row { height: auto; }
+    #expense-form .expense-row Input { width: 1fr; }
+    #expense-status { height: auto; min-height: 1; margin-top: 1; }
+    #expense-buttons { height: 3; margin-top: 1; }
+    """
+    BINDINGS: ClassVar[list] = [("escape", "cancel", "Peruuta")]
+
+    def __init__(self, claimant: str = "", company: str = ""):
+        super().__init__()
+        self.claimant = claimant
+        self.company = company
+
+    def compose(self) -> ComposeResult:
+        from datetime import date
+
+        from expense_claim import PAYMENT_METHODS
+
+        with Vertical(id="expense-form"):
+            yield Label("[bold]Uusi kululasku[/bold]  ostos omilla rahoilla, esim. käytetty laite käteisellä")
+            yield Horizontal(
+                Input(value=f"{date.today():%d.%m.%Y}", placeholder="Ostopäivä *", id="expense-date"),
+                Input(placeholder="Myyjä *", id="expense-seller"),
+                classes="expense-row",
+            )
+            yield Input(placeholder="Mitä ostettiin * (esim. käytetty kannettava, merkki ja malli)", id="expense-description")
+            yield Horizontal(
+                Input(placeholder="Summa € *", id="expense-amount"),
+                Input(value="0", placeholder="ALV %", id="expense-vat"),
+                Input(value="7690", placeholder="Kulutili", id="expense-account"),
+                classes="expense-row",
+            )
+            yield Select([(m, m) for m in PAYMENT_METHODS], value=PAYMENT_METHODS[0],
+                         allow_blank=False, id="expense-payment")
+            yield Input(placeholder="Liitteet: kuvat tai PDF:t (raahaa tiedostot tähän)", id="expense-attachments")
+            yield Static(
+                "Käytetystä tavarasta ei yleensä saa vähentää ALV:tä: jätä 0. "
+                "Liitteeksi esim. kuvakaappaus myynti-ilmoituksesta ja viesteistä.",
+                id="expense-status",
+            )
+            yield Horizontal(
+                Button("Luo tosite ja kirjaa", id="btn-expense-create", variant="primary"),
+                Button("Peruuta", id="btn-expense-cancel"),
+                id="expense-buttons",
+            )
+
+    def on_mount(self) -> None:
+        self.query_one("#expense-seller", Input).focus()
+
+    def _claim(self):
+        from decimal import Decimal, InvalidOperation
+
+        import expense_claim as ec
+        import invoice_fields as fields
+
+        def val(field_id: str) -> str:
+            return self.query_one(f"#{field_id}", Input).value.strip()
+
+        day = fields.parse_date(val("expense-date"))
+        if day is None:
+            raise ec.ExpenseClaimError("Anna ostopäivä muodossa pp.kk.vvvv.")
+        amount = fields.parse_amount(val("expense-amount"))
+        if amount is None:
+            raise ec.ExpenseClaimError("Anna summa, esim. 75,00.")
+        try:
+            vat = Decimal((val("expense-vat") or "0").replace(",", ".")) / Decimal(100)
+        except InvalidOperation as exc:
+            raise ec.ExpenseClaimError("ALV-kanta numerona, esim. 0 tai 25,5.") from exc
+        claim = ec.ExpenseClaim(
+            day=day,
+            seller=val("expense-seller"),
+            description=val("expense-description"),
+            amount=amount,
+            vat_rate=vat,
+            account=val("expense-account") or "7690",
+            payment=str(self.query_one("#expense-payment", Select).value),
+            attachments=ec.parse_attachments(val("expense-attachments")),
+            claimant=self.claimant,
+            company=self.company,
+        )
+        claim.validate()
+        return claim
+
+    @on(Button.Pressed, "#btn-expense-create")
+    def on_create(self) -> None:
+        import expense_claim as ec
+
+        try:
+            claim = self._claim()
+        except ec.ExpenseClaimError as exc:
+            self.query_one("#expense-status", Static).update(f"[red]{escape(str(exc))}[/red]")
+            return
+        self.dismiss(claim)
+
+    @on(Button.Pressed, "#btn-expense-cancel")
+    def on_cancel(self) -> None:
+        self.dismiss(None)
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
+
 class BookReceiptModal(ModalScreen):
     """Kuitin kentät tarkistettavaksi ja korjattavaksi ennen kirjaamista.
 
@@ -2750,9 +2860,11 @@ class BookReceiptModal(ModalScreen):
     ]
 
     def __init__(self, pdf_path, invoice, config, year, journal_path, chart,
-                 taken_vouchers=()) -> None:
+                 taken_vouchers=(), expense_account: str = "") -> None:
         super().__init__()
         self.pdf_path = pdf_path
+        # Kululaskulla menotili on jo valittu lomakkeella.
+        self.expense_account = expense_account
         self.invoice = invoice
         self.config = config
         self.year = str(year)
@@ -2826,10 +2938,13 @@ class BookReceiptModal(ModalScreen):
                 ),
                 Horizontal(
                     Vertical(Label("Menotili"),
-                             Input(value="", placeholder="esim. 7660",
+                             Input(value=self.expense_account, placeholder="esim. 7660",
                                    id="f-account", classes="receipt-field")),
                     Vertical(Label("Vastatili (velka)"),
-                             Select(self.LIABILITIES, value="2871 Ostovelat",
+                             Select(self.LIABILITIES,
+                                    value=("2941 Velat osakkaille"
+                                           if inv.suggested_credit_account == 2941
+                                           else "2871 Ostovelat"),
                                     allow_blank=False, id="f-liability",
                                     classes="receipt-field")),
                 ),
@@ -3527,6 +3642,7 @@ class BookkeepingApp(App):
                             Button("Lue kansio uudelleen", id="btn-rescan-receipts"),
                             Button("Hae verkkolaskut (Maventa)", id="btn-fetch-maventa"),
                             Button("Ohita / palauta (s)", id="btn-skip-receipt"),
+                            Button("Uusi kululasku", id="btn-new-expense-claim"),
                             id="summary-buttons",
                         ),
                         DataTable(id="receipts_table", cursor_type="row"),
@@ -7443,6 +7559,39 @@ class BookkeepingApp(App):
 
         self.refresh_receipts()
 
+    @on(Button.Pressed, "#btn-new-expense-claim")
+    def new_expense_claim(self) -> None:
+        cfg = {}
+        try:
+            with open(os.path.join(dir_path, "rebuild_config.json"), encoding="utf-8") as f:
+                cfg = json.load(f)
+        except (OSError, ValueError):
+            pass
+        if not isinstance(cfg, dict):
+            cfg = {}
+        owner = ((cfg.get("shareholders") or [{}])[0]).get("name") or ""
+        self.push_screen(
+            ExpenseClaimModal(claimant=owner, company=cfg.get("company_name") or ""),
+            self.on_expense_claim,
+        )
+
+    def on_expense_claim(self, claim) -> None:
+        if claim is None:
+            return
+        import expense_claim as ec
+        from paths import receipt_inbox
+
+        inbox = receipt_inbox(self.selected_year)
+        try:
+            os.makedirs(inbox, exist_ok=True)
+            path = ec.build_pdf(ec.target_path(inbox, claim), claim)
+        except (OSError, ValueError) as exc:
+            self.notify(f"Kululaskua ei voitu tehdä: {escape(str(exc))}", severity="error")
+            return
+        self.notify(f"Kululasku tallennettu: {os.path.basename(path)}")
+        self.refresh_receipts()
+        self.show_receipt_modal(path, ec.to_invoice(claim, path), expense_account=claim.account)
+
     @on(DataTable.RowSelected, "#receipts_table")
     def on_receipt_selected(self, event: DataTable.RowSelected) -> None:
         path = event.row_key.value
@@ -7468,7 +7617,7 @@ class BookkeepingApp(App):
             return
         self.call_from_thread(self.show_receipt_modal, path, invoice)
 
-    def show_receipt_modal(self, path: str, invoice) -> None:
+    def show_receipt_modal(self, path: str, invoice, expense_account: str = "") -> None:
         config_path = os.path.join(dir_path, "rebuild_config.json")
         try:
             with open(config_path, "r", encoding="utf-8") as f:
@@ -7486,7 +7635,7 @@ class BookkeepingApp(App):
         self.push_screen(
             BookReceiptModal(
                 path, invoice, config, self.selected_year, self.journal_path(),
-                self.chart, taken,
+                self.chart, taken, expense_account=expense_account,
             ),
             self.on_receipt_booked,
         )
