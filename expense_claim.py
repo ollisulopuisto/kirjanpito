@@ -197,3 +197,53 @@ def to_invoice(claim: ExpenseClaim, path: str) -> IncomingInvoice:
         text_source="kululasku",
         suggested_credit_account=OWNER_PAYABLE,
     )
+
+
+def is_claim_file(path: str) -> bool:
+    return "_kululasku_" in os.path.basename(path) and path.lower().endswith(".pdf")
+
+
+def read_back(path: str):
+    """Kululaskun tiedot sen omasta PDF:stä: (IncomingInvoice, kulutili) tai None.
+
+    Kuittilista ja kirjausikkuna lukevat muuten PDF:n kuin vieraan kuitin, ja
+    myyjä, päivä ja vastatili 2941 jäisivät arvaamatta, jos tositetta ei
+    kirjattu heti lomakkeelta.
+    """
+    if not is_claim_file(path):
+        return None
+    from pypdf import PdfReader
+
+    import invoice_fields as fields
+
+    try:
+        text = PdfReader(path).pages[0].extract_text() or ""
+    except Exception:  # noqa: BLE001 - mikä tahansa lukuvirhe: luetaan tavallisena kuittina
+        return None
+    lines = [line.strip() for line in text.splitlines()]
+    if not lines or lines[0] != "Kululasku":
+        return None
+
+    def value(label: str) -> str:
+        for line in lines:
+            if line.startswith(label + " "):
+                return line[len(label) + 1:].strip()
+        return ""
+
+    day = fields.parse_date(value("Ostopäivä"))
+    amount = fields.parse_amount(value("Summa").replace("€", "").replace(" ", ""))
+    if day is None or amount is None or not value("Myyjä"):
+        return None
+    try:
+        rate = Decimal(value("ALV").split("%")[0].strip().replace(",", ".") or "0") / 100
+    except ArithmeticError:
+        rate = Decimal(0)
+    claim = ExpenseClaim(
+        day=day,
+        seller=value("Myyjä"),
+        description=value("Mitä ostettiin"),
+        amount=amount,
+        vat_rate=rate,
+        account=value("Kulutili") or "7690",
+    )
+    return to_invoice(claim, path), claim.account
