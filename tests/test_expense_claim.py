@@ -165,3 +165,18 @@ def test_palette_lists_app_actions_once(monkeypatch):
     titles = [c.title for c in BookkeepingApp().get_system_commands(None)]
     assert "Uusi kululasku" in titles and "Kulukorvaukset" in titles
     assert titles.count("Saapuneet kuitit") == 1
+
+
+def test_claim_is_read_back_from_its_pdf(tmp_path):
+    """Listasta myöhemmin avattu kululasku saa lomakkeen tiedot, ei arvauksia."""
+    claim = a_claim(vat_rate=Decimal("0.255"), amount=Decimal("125.50"), account="7680")
+    path = ec.build_pdf(ec.target_path(str(tmp_path), claim), claim)
+    inv, account = ec.read_back(path)
+    assert (inv.supplier_name, inv.invoice_date, inv.total_amount) == ("Matti Myyjä (Tori.fi)", claim.day, Decimal("125.50"))
+    assert inv.vat_rate == Decimal("0.255") and inv.vat_amount == Decimal("25.50")
+    assert (inv.suggested_credit_account, account) == (2941, "7680")
+
+
+def test_other_pdfs_are_not_claims(tmp_path):
+    assert ec.read_back(_pdf(tmp_path / "2026-12-16_kululasku_x.pdf")) is None
+    assert ec.read_back(_pdf(tmp_path / "kuitti.pdf")) is None

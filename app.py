@@ -2541,6 +2541,7 @@ def scan_receipt_folder(
     kansiossa voi olla satoja kuitteja. Kuvamuotoinen kuitti näkyy siksi
     tyhjänä, kunnes se avataan - vasta silloin OCR ajetaan.
     """
+    import expense_claim
     import invoice_booking as ib
     import receipt_cache
     import receipt_ledger
@@ -2594,6 +2595,12 @@ def scan_receipt_folder(
                     entry["status"] = f"lukuvirhe: {exc}"
                     rows.append(entry)
                     continue
+            elif (claim := expense_claim.read_back(path)) is not None:
+                # Oma kululasku: tiedot lomakkeelta, ei arvattuina tekstistä.
+                invoice = claim[0]
+                checksum = receipt_ledger.file_checksum(path)
+                fingerprint = receipt_ledger.content_fingerprint(path)
+                doc_ids = receipt_ledger.document_ids(path)
             else:
                 cached = receipt_cache.get(cache, path)
                 if cached is not None:
@@ -7629,8 +7636,14 @@ class BookkeepingApp(App):
     @work(thread=True, exclusive=True, group="receipt-open")
     def open_receipt(self, path: str) -> None:
         """Kuitti luetaan avattaessa uudelleen, nyt OCR sallittuna."""
+        import expense_claim
         from pdf_parser import parse_pdf_invoice
 
+        claim = expense_claim.read_back(path)
+        if claim is not None:
+            invoice, account = claim
+            self.call_from_thread(self.show_receipt_modal, path, invoice, account)
+            return
         try:
             if path.lower().endswith(".xml"):
                 invoice = _parse_finvoice_file(path)
