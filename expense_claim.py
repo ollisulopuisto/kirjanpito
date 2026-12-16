@@ -196,6 +196,7 @@ def to_invoice(claim: ExpenseClaim, path: str) -> IncomingInvoice:
         vat_rate=claim.vat_rate,
         text_source="kululasku",
         suggested_credit_account=OWNER_PAYABLE,
+        description=f"{claim.description.strip()} (kululasku)" if claim.description.strip() else "kululasku",
     )
 
 

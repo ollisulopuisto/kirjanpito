@@ -102,7 +102,7 @@ async def test_form_returns_a_claim():
         modal.query_one("#expense-seller", Input).value = "Matti"
         modal.query_one("#expense-description", Input).value = "Käytetty kannettava"
         modal.query_one("#expense-amount", Input).value = "75,00"
-        modal.on_create()
+        modal.action_create()
         await pilot.pause()
     claim = results[0]
     assert (claim.seller, claim.amount, claim.vat_rate, claim.account) == ("Matti", Decimal("75.00"), 0, "7690")
@@ -119,7 +119,7 @@ async def test_form_shows_error_without_amount():
         modal = pilot.app.screen
         modal.query_one("#expense-seller", Input).value = "Matti"
         modal.query_one("#expense-description", Input).value = "Kone"
-        modal.on_create()
+        modal.action_create()
         await pilot.pause()
         assert "summa" in str(modal.query_one("#expense-status", Static).render()).lower()
         assert pilot.app.screen is modal
@@ -180,3 +180,11 @@ def test_claim_is_read_back_from_its_pdf(tmp_path):
 def test_other_pdfs_are_not_claims(tmp_path):
     assert ec.read_back(_pdf(tmp_path / "2026-12-16_kululasku_x.pdf")) is None
     assert ec.read_back(_pdf(tmp_path / "kuitti.pdf")) is None
+
+
+def test_voucher_text_says_what_was_bought():
+    import invoice_booking as ib
+
+    inv = ec.to_invoice(a_claim(seller="Rasmus", description="Asus Chromebook"), "/x.pdf")
+    assert ib._selite(inv) == "Rasmus - Asus Chromebook (kululasku)"
+    assert ib._selite(inv.model_copy(update={"description": None})) == "Rasmus"
