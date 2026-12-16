@@ -14,7 +14,7 @@ from pdfplumber.utils.exceptions import PdfminerException
 from pypdfium2 import PdfiumError
 from rich.markup import escape
 from textual import on, work
-from textual.app import App, ComposeResult
+from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.css.query import NoMatches
@@ -3315,6 +3315,7 @@ class BookkeepingApp(App):
         ("t", "send_payer_summary", "Erillisilmoitus (sotu)"),
         ("v", "pay_taxes", "Veronmaksu (OmaVero)"),
         ("b", "reimburse", "Kulukorvaukset"),
+        ("n", "new_expense_claim", "Uusi kululasku"),
         ("p", "print_reports", "Tulosta PDF"),
         ("c", "edit_company", "Yrityksen tiedot"),
         ("a", "create_archive", "Luo arkisto"),
@@ -3352,6 +3353,25 @@ class BookkeepingApp(App):
         ("alt+f9", "switch_tab('budget_tab')", "Budjetti"),
         ("alt+f10", "switch_tab('deleted_tab')", "Poistetut"),
     ]
+
+    def get_system_commands(self, screen):
+        """Komentopaletti (Ctrl+P): Textualin omat ja jokainen nimetty pikanäppäin.
+
+        Paletti ei muuten tunne sovelluksen toimintoja lainkaan, joten
+        toiminto, jonka näppäintä ei muista, oli löydettävissä vain alapalkista.
+        """
+        yield from super().get_system_commands(screen)
+        seen = set()
+        for b in self.BINDINGS:
+            key, action, description = (b.key, b.action, b.description) if isinstance(b, Binding) else b
+            if not description or action in seen:
+                continue
+            seen.add(action)
+
+            async def run(action=action) -> None:
+                await self.run_action(action)
+
+            yield SystemCommand(description, f"Näppäin {key}", run)
 
     CSS = """
     #custom-header {
@@ -3449,6 +3469,12 @@ class BookkeepingApp(App):
         height: auto;
     }
     #sales-buttons Button, .sales-register-buttons Button {
+        margin-right: 1;
+    }
+    #receipts-buttons {
+        height: auto;
+    }
+    #receipts-buttons Button {
         margin-right: 1;
     }
     #summary-buttons Button {
@@ -3642,8 +3668,8 @@ class BookkeepingApp(App):
                             Button("Lue kansio uudelleen", id="btn-rescan-receipts"),
                             Button("Hae verkkolaskut (Maventa)", id="btn-fetch-maventa"),
                             Button("Ohita / palauta (s)", id="btn-skip-receipt"),
-                            Button("Uusi kululasku", id="btn-new-expense-claim"),
-                            id="summary-buttons",
+                            Button("Uusi kululasku (n)", id="btn-new-expense-claim"),
+                            id="receipts-buttons",
                         ),
                         DataTable(id="receipts_table", cursor_type="row"),
                     )
@@ -7560,7 +7586,7 @@ class BookkeepingApp(App):
         self.refresh_receipts()
 
     @on(Button.Pressed, "#btn-new-expense-claim")
-    def new_expense_claim(self) -> None:
+    def action_new_expense_claim(self) -> None:
         cfg = {}
         try:
             with open(os.path.join(dir_path, "rebuild_config.json"), encoding="utf-8") as f:

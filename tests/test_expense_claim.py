@@ -154,3 +154,14 @@ async def test_booking_window_defaults_to_owner_payable_and_given_account(tmp_pa
         assert rows["7690"]["Debet €"] == Decimal("75.00")
         assert rows["2941"]["Kredit €"] == Decimal("75.00")
         assert "1763" not in rows
+
+
+def test_palette_lists_app_actions_once(monkeypatch):
+    from textual.app import App as TextualApp
+
+    from app import BookkeepingApp
+
+    monkeypatch.setattr(TextualApp, "get_system_commands", lambda self, screen: iter(()))
+    titles = [c.title for c in BookkeepingApp().get_system_commands(None)]
+    assert "Uusi kululasku" in titles and "Kulukorvaukset" in titles
+    assert titles.count("Saapuneet kuitit") == 1
