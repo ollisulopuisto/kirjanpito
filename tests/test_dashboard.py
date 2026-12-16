@@ -865,3 +865,51 @@ def test_scheduled_invoice_status_and_auto_clear(tmp_path):
     set_scheduled(str(year), "varma.xml", None)
     again = {u["file"]: u for u in find_unpaid_purchase_invoices(str(year), [], today=date(2026, 12, 4))}
     assert again["varma.xml"]["status"] == "AVOIN"
+
+
+def _write_reminder_pair(tmp_path):
+    v_dir = tmp_path / "tositteet" / "verkkolaskut"
+    v_dir.mkdir(parents=True, exist_ok=True)
+    common = {"seller": "Maventa Oy", "inv_num": "14029969", "inv_date": "20260630", "total": "10.56", "iban": "FI11", "ref": "765090355136"}
+    (v_dir / "orig.xml").write_text(MINIMAL_FINVOICE.format(due_date="20260714", **common), encoding="utf-8")
+    (v_dir / "reminder.xml").write_text(MINIMAL_FINVOICE.format(due_date="20260727", **common), encoding="utf-8")
+
+
+def test_reminder_with_same_number_is_one_invoice(tmp_path):
+    """Huomautuslasku samalla numerolla: yksi maksu kuittaa molemmat XML:t."""
+    from dashboard import find_unpaid_purchase_invoices, list_purchase_invoices
+
+    _write_reminder_pair(tmp_path)
+    txs = [
+        Pankkitapahtuma(
+            id="TX1", date=date(2026, 7, 20), amount=Decimal("-10.56"), currency="EUR",
+            description="Sent money to Maventa Oy", payee_name="Maventa Oy", reference="765090355136",
+        )
+    ]
+    assert find_unpaid_purchase_invoices(str(tmp_path), txs, today=date(2026, 12, 16)) == []
+    statuses = {i["file"]: i["status"] for i in list_purchase_invoices(str(tmp_path), txs, today=date(2026, 12, 16))}
+    assert statuses == {"orig.xml": "MAKSETTU", "reminder.xml": "MAKSETTU"}
+
+
+def test_unpaid_reminder_shows_once_with_latest_due_date(tmp_path):
+    from dashboard import find_unpaid_purchase_invoices, list_purchase_invoices
+
+    _write_reminder_pair(tmp_path)
+    unpaid = find_unpaid_purchase_invoices(str(tmp_path), [], today=date(2026, 12, 16))
+    assert [(u["file"], u["due_date"]) for u in unpaid] == [("reminder.xml", date(2026, 7, 27))]
+    statuses = {i["file"]: i["status"] for i in list_purchase_invoices(str(tmp_path), [], today=date(2026, 12, 16))}
+    assert statuses["orig.xml"] == statuses["reminder.xml"] == unpaid[0]["status"]
+
+
+def test_marking_original_paid_settles_reminder(tmp_path):
+    from dashboard import (
+        PAID_MARKS_FILE,
+        find_unpaid_purchase_invoices,
+        list_purchase_invoices,
+    )
+
+    _write_reminder_pair(tmp_path)
+    (tmp_path / PAID_MARKS_FILE).write_text(json.dumps({"osto": {"orig.xml": "2026-07-20"}}), encoding="utf-8")
+    assert find_unpaid_purchase_invoices(str(tmp_path), [], today=date(2026, 12, 16)) == []
+    statuses = {i["file"]: i["status"] for i in list_purchase_invoices(str(tmp_path), [], today=date(2026, 12, 16))}
+    assert statuses == {"orig.xml": "KUITATTU", "reminder.xml": "KUITATTU"}

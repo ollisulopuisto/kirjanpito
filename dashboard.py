@@ -371,7 +371,7 @@ def find_unpaid_purchase_invoices(
     ref_day = today or date.today()
     candidates = []
     for inv_year_dir in _invoice_dirs(year_dir, include_previous_year):
-        candidates.extend(_purchase_candidates(inv_year_dir, ref_day))
+        candidates.extend(c for c in _purchase_candidates(inv_year_dir, ref_day) if not c.get("duplicate_of"))
 
     items = _filter_unpaid(candidates, wise_txs, incoming=False)
     for item in items:
@@ -382,7 +382,7 @@ def find_unpaid_purchase_invoices(
     return items
 
 
-def _purchase_candidates(year_dir: str, ref_day: date) -> list[dict]:
+def _purchase_candidates(year_dir: str, ref_day: date, keep_marked: bool = False) -> list[dict]:
     v_dir = os.path.join(year_dir, "tositteet", "verkkolaskut")
     if not os.path.isdir(v_dir):
         return []
@@ -391,7 +391,7 @@ def _purchase_candidates(year_dir: str, ref_day: date) -> list[dict]:
     candidates = []
     credits = []
     for name in sorted(os.listdir(v_dir)):
-        if not name.lower().endswith(".xml") or name in paid:
+        if not name.lower().endswith(".xml"):
             continue
         try:
             with open(os.path.join(v_dir, name), "rb") as f:
@@ -434,7 +434,41 @@ def _purchase_candidates(year_dir: str, ref_day: date) -> list[dict]:
                 "file": name,
             }
         )
-    return [c for c in candidates if not _cancel_by_credit(c, credits)]
+    candidates = _mark_reminder_copies([c for c in candidates if not _cancel_by_credit(c, credits)])
+    # Käsin maksetuksi merkitty lasku kuittaa myös sen huomautuslaskut.
+    paid_keys = {c.get("duplicate_of") or c["file"] for c in candidates if c["file"] in paid}
+    for c in candidates:
+        c["marked_paid"] = (c.get("duplicate_of") or c["file"]) in paid_keys
+    if keep_marked:
+        return candidates
+    return [c for c in candidates if (c.get("duplicate_of") or c["file"]) not in paid_keys]
+
+
+def _mark_reminder_copies(candidates: list[dict]) -> list[dict]:
+    """Saman toimittajan sama laskunumero on yksi lasku, vaikka XML:iä olisi useampi.
+
+    Huomautuslasku (Maventa INV08) tulee alkuperäisen laskunumerolla ja
+    viitteellä. Yksi maksu kuittaa vain toisen, joten toinen näkyi
+    maksamattomana. Maksettavaksi jää uusin eräpäivä (huomautuksen summa voi
+    sisältää kulut); muut saavat duplicate_of-kentän eivätkä ole maksettavia.
+    """
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for c in candidates:
+        number = (c.get("invoice_number") or "").strip()
+        if number:
+            groups.setdefault((_norm_partner(c.get("supplier")), number), []).append(c)
+    for group in groups.values():
+        if len(group) < 2:
+            continue
+        group.sort(key=lambda c: (c.get("due_date") or date.min, c["file"]))
+        keep = group[-1]
+        for c in group[:-1]:
+            c["duplicate_of"] = keep["file"]
+    return candidates
+
+
+def _norm_partner(name) -> str:
+    return " ".join(str(name or "").lower().split())
 
 
 def _cancel_by_credit(item: dict, credits: list[dict]) -> bool:
@@ -655,7 +689,10 @@ def list_purchase_invoices(year_dir: str, wise_txs: list, today: date | None = N
     unpaid_items = find_unpaid_purchase_invoices(year_dir, wise_txs, today=ref_day, include_previous_year=False)
     unpaid = {i["file"]: i["status"] for i in unpaid_items}
     scheduled = {i["file"]: i.get("scheduled") for i in unpaid_items}
-    open_or_paid = {c["file"] for c in _purchase_candidates(year_dir, ref_day)}
+    candidates = _purchase_candidates(year_dir, ref_day, keep_marked=True)
+    open_or_paid = {c["file"] for c in candidates}
+    marks = set(marks) | {c["file"] for c in candidates if c["marked_paid"]}
+    copy_of = {c["file"]: c["duplicate_of"] for c in candidates if c.get("duplicate_of")}
 
     items = []
     for name in sorted(os.listdir(v_dir)):
@@ -670,8 +707,8 @@ def list_purchase_invoices(year_dir: str, wise_txs: list, today: date | None = N
             status = "HYVITYS"
         elif name in marks:
             status = "KUITATTU"
-        elif name in unpaid:
-            status = unpaid[name]
+        elif name in unpaid or copy_of.get(name) in unpaid:
+            status = unpaid.get(name) or unpaid[copy_of[name]]
         elif name in open_or_paid:
             status = "MAKSETTU"
         else:
