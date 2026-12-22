@@ -447,7 +447,10 @@ def _rule_for_supplier(supplier_name, config, invoice_date):
 def _selite(invoice):
     supplier = (invoice.supplier_name or "Tuntematon toimittaja").strip()
     number = (invoice.invoice_number or "").strip()
-    return f"{supplier} - lasku {number}" if number else supplier
+    if number:
+        return f"{supplier} - lasku {number}"
+    description = (getattr(invoice, "description", None) or "").strip()
+    return f"{supplier} - {description}" if description else supplier
 
 
 def propose_voucher(invoice, config, year=None, tosite=None, journal_path=None,

@@ -228,10 +228,12 @@ def _schema_errors(xml_text):
     {"seller_ovt": "003712345671", "seller_operator": "003721291126",
      "buyer_operator": "BAWCFI22", "buyer_street": "PL 226", "buyer_postcode": "00045",
      "buyer_city": "Nokia", "reference_number": "RF471234567890"},
+    {"buyer_reference": "Riikka Virranta / Suomen Lehdistö"},
     {"rows": [SalesInvoiceRow(description="Puolikas", quantity=Decimal("1.5"), unit="h",
                               unit_price=Decimal("99.99"), vat_rate=Decimal(14)),
               SalesInvoiceRow(description="Nolla", quantity=Decimal(1),
-                              unit_price=Decimal(10), vat_rate=Decimal(0))]},
+                              unit_price=Decimal(10), vat_rate=Decimal(0),
+                              vat_exemption_reason="Veroton, AVL 45 §")]},
 ])
 def test_finvoice_is_valid_against_the_schema(overrides):
     assert _schema_errors(build_finvoice(make_invoice(**overrides))) == []
@@ -345,3 +347,16 @@ def test_incomplete_address_is_left_out_rather_than_invalid():
     xml = build_finvoice(make_invoice(seller_street="Katu 1", buyer_city="Helsinki"))
     assert "SellerPostalAddressDetails" not in xml and "BuyerPostalAddressDetails" not in xml
     assert _schema_errors(xml) == []
+
+
+def test_buyer_reference_goes_to_invoice_details():
+    xml = build_finvoice(make_invoice(buyer_reference="Matti Meikäläinen / kustannuspaikka 12"))
+    assert "<BuyerReferenceIdentifier>Matti Meikäläinen / kustannuspaikka 12</BuyerReferenceIdentifier>" in xml
+    assert "BuyerReferenceIdentifier" not in build_finvoice(make_invoice())
+
+
+def test_zero_rate_without_reason_is_refused_before_sending():
+    row = SalesInvoiceRow(description="Artikkeli", quantity=Decimal(1),
+                          unit_price=Decimal(500), vat_rate=Decimal(0))
+    with pytest.raises(ValueError, match="0 %"):
+        build_finvoice(make_invoice(rows=[row]))

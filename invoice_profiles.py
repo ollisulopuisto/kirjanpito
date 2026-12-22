@@ -48,9 +48,9 @@ REGEXABLE_FIELDS = (
 
 
 def default_path():
-    from paths import project_root
+    from paths import project_root, template_path
 
-    return os.path.join(project_root(), DEFAULT_FILENAME)
+    return template_path(project_root(), DEFAULT_FILENAME)
 
 
 def load_profiles(path=None):

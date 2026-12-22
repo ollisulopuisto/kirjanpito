@@ -8,7 +8,7 @@ import logic
 
 @pytest.mark.parametrize('content', ['{broken', 'null', '[]', '{"sallitut_vastatilit":"3000"}', '{"sallitut_vastatilit":[true]}'])
 def test_invalid_counteraccount_config_is_not_silently_ignored(tmp_path, monkeypatch, content):
-    monkeypatch.setattr(logic, '__file__', str(tmp_path / 'logic.py'))
+    monkeypatch.setenv('KIRJANPITO_ROOT', str(tmp_path))
     path = tmp_path / 'rebuild_config.json'
     path.write_text(content)
     with pytest.raises((ValueError, TypeError)):
@@ -17,7 +17,7 @@ def test_invalid_counteraccount_config_is_not_silently_ignored(tmp_path, monkeyp
 
 
 def test_internal_config_reader_failure_surfaces(tmp_path, monkeypatch):
-    monkeypatch.setattr(logic, '__file__', str(tmp_path / 'logic.py'))
+    monkeypatch.setenv('KIRJANPITO_ROOT', str(tmp_path))
     (tmp_path / 'rebuild_config.json').write_text('{}')
 
     def broken(*args):
@@ -29,5 +29,5 @@ def test_internal_config_reader_failure_surfaces(tmp_path, monkeypatch):
 
 
 def test_absent_config_retains_default_checks(tmp_path, monkeypatch):
-    monkeypatch.setattr(logic, '__file__', str(tmp_path / 'logic.py'))
+    monkeypatch.setenv('KIRJANPITO_ROOT', str(tmp_path))
     assert logic.Tasmauttaja([], [], []).tarkista_vastatilit() == []

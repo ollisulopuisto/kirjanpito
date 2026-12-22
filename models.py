@@ -79,6 +79,8 @@ class IncomingInvoice(BaseModel):
     profile_name: str | None = None
     # 2880 ei ole tilikartassa lainkaan; Ostovelat on 2871.
     suggested_credit_account: int = 2871  # Ostovelat
+    # Mitä ostettiin, jos se tiedetään (kululasku). Menee tositteen selitteeseen.
+    description: str | None = None
 
 
 class SalesInvoiceRow(BaseModel):
@@ -179,6 +181,9 @@ class SalesInvoice(BaseModel):
     buyer_postcode: str | None = None
     buyer_city: str | None = None
     buyer_country_code: str = "FI"
+    # Asiakkaan viite (Finvoice BuyerReferenceIdentifier, EN 16931 BT-10),
+    # esim. tilaajan nimi tai kustannuspaikka, jolle lasku ohjataan.
+    buyer_reference: str | None = None
 
     reference_number: str | None = None
     currency: str = "EUR"

@@ -28,12 +28,67 @@ def normalize_path(path: str) -> str:
     return nfc
 
 
+CODE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def config_dir() -> str:
+    """~/.config/kirjanpito (tai $XDG_CONFIG_HOME/kirjanpito)."""
+    config_home = os.environ.get("XDG_CONFIG_HOME") or "~/.config"
+    return os.path.join(os.path.expanduser(config_home), "kirjanpito")
+
+
+def cache_dir() -> str:
+    """Uudelleen haettava välimuisti, ~/.cache/kirjanpito: ei koodin eikä kirjanpidon hakemistoon."""
+    cache_home = os.environ.get("XDG_CACHE_HOME") or "~/.cache"
+    return os.path.join(os.path.expanduser(cache_home), "kirjanpito")
+
+
+def template_path(root: str, name: str) -> str:
+    """Oma tiedosto datajuuresta, muuten koodin mukana tuleva pohja (vain luettavaksi)."""
+    own = normalize_path(os.path.join(root, name))
+    if os.path.exists(own):
+        return own
+    shipped = normalize_path(os.path.join(CODE_DIR, name))
+    return shipped if os.path.exists(shipped) else own
+
+
+def _default_root() -> str:
+    """Datajuuri, kun mitään ei ole asetettu: ~/.config/kirjanpito, luodaan tarvittaessa."""
+    root = config_dir()
+    os.makedirs(root, exist_ok=True)
+    return root
+
+
+def _root_from_user_env() -> str | None:
+    """KIRJANPITO_ROOT käyttäjän ~/.config/kirjanpito/.env-tiedostosta.
+
+    Juurta ei voi lukea juuren omasta .env:stä (kehä), mutta käyttäjäkohtainen
+    asetustiedosto toimii myös launchd-ajoissa, joilla ei ole shellin ympäristöä.
+    """
+    env_file = os.path.join(config_dir(), ".env")
+    try:
+        with open(env_file, encoding="utf-8") as f:
+            for line in f:
+                key, sep, value = line.strip().partition("=")
+                if sep and key.strip() == ENV_ROOT:
+                    value = value.strip().strip("'\"")
+                    return value or None
+    except OSError:
+        pass
+    return None
+
+
 def project_root() -> str:
-    """Hakemisto, jossa tilikartta.csv, accounting.db ja tilikausikansiot ovat."""
-    override = os.environ.get(ENV_ROOT)
+    """Hakemisto, jossa tilikartta.csv, accounting.db ja tilikausikansiot ovat.
+
+    Lähteet: ympäristömuuttuja KIRJANPITO_ROOT, sitten sama avain
+    ~/.config/kirjanpito/.env:ssä, muuten ~/.config/kirjanpito. Ei koskaan
+    koodin hakemisto: git-työkopioon ei kirjoiteta mitään.
+    """
+    override = os.environ.get(ENV_ROOT) or _root_from_user_env()
     if override:
         return os.path.abspath(os.path.expanduser(override))
-    return os.path.dirname(os.path.abspath(__file__))
+    return _default_root()
 
 
 def root_for_data_dir(data_dir_path: str) -> str:
@@ -55,7 +110,7 @@ def db_path() -> str:
 
 
 def tilikartta_path() -> str:
-    return normalize_path(os.path.join(project_root(), "tilikartta.csv"))
+    return template_path(project_root(), "tilikartta.csv")
 
 
 def rebuild_config_path() -> str:

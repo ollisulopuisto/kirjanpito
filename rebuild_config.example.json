@@ -289,5 +289,11 @@
         ]
       }
     ]
-  }
+  },
+  "kuittien_toimittajat": [
+    "elisa"
+  ],
+  "puuttuvat_kuitit_ohita": [
+    "matti meikäläinen"
+  ]
 }

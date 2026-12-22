@@ -227,6 +227,15 @@ def build_invoice(data, config=None, root_dir=None, today=None):
             )
         )
 
+    # EN 16931 vaatii jokaiselle riville ALV-luokan (BR-CO-04). Nollarivi ilman
+    # perustetta ei saa luokkaa, ja operaattori hylkää laskun vasta lähetettäessä.
+    for index, row in enumerate(rows, start=1):
+        if row.vat_rate == 0 and not row.vat_exemption_reason:
+            raise SalesInvoiceError(
+                f"Rivin {index} ({row.description}) ALV on 0 %: anna verottomuuden "
+                "peruste (alv_peruste), esim. \"Veroton, AVL 45 §\"."
+            )
+
     invoice_date = _date(data["paiva"], "paiva") if data.get("paiva") else today
     year = _fiscal_year(invoice_date)
     number = str(data.get("laskun_numero") or next_invoice_number(root_dir, year))
@@ -260,6 +269,8 @@ def build_invoice(data, config=None, root_dir=None, today=None):
         buyer_postcode=customer.get("postinumero"),
         buyer_city=customer.get("postitoimipaikka"),
         buyer_country_code=customer.get("maa", "FI"),
+        buyer_reference=str(data.get("asiakkaan_viite") or customer.get("asiakkaan_viite") or "").strip()
+        or None,
         reference_number=data.get("viite") or reference_number(number),
         payment_notice_days=int(seller.get("huomautusaika_paivia") or DEFAULT_NOTICE_DAYS),
         late_interest_percent=_decimal(seller["viivastyskorko"], "viivastyskorko")
@@ -395,6 +406,7 @@ def save_invoice(invoice, root_dir=None, config=None, notes=None, xml=True,
         "buyer": invoice.buyer_name,
         "buyer_email": invoice.buyer_email,
         "buyer_y_tunnus": invoice.buyer_y_tunnus,
+        "buyer_reference": invoice.buyer_reference,
         "reference_number": invoice.reference_number,
         "currency": invoice.currency,
         "net_total": str(invoice.net_total),
@@ -540,6 +552,7 @@ def invoice_template(sidecar_path):
         "rivit": rows,
         "maksuaika_paivia": days if days and days > 0 else None,
         "huomautus": data.get("notes") or None,
+        "asiakkaan_viite": data.get("buyer_reference") or None,
         "laskun_numero": str(data.get("invoice_number") or ""),
     }
 

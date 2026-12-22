@@ -21,6 +21,20 @@ _PDF_VENDOR_KEYWORDS = (
 )
 
 
+def _pdf_vendor_keywords():
+    """Oletustunnisteet ja rebuild_config.json:n "kuittien_toimittajat"."""
+    import json
+
+    from paths import rebuild_config_path
+
+    try:
+        with open(rebuild_config_path(), encoding="utf-8") as f:
+            extra = json.load(f).get("kuittien_toimittajat", [])
+    except (OSError, ValueError, AttributeError):
+        extra = []
+    return _PDF_VENDOR_KEYWORDS + tuple(str(k).lower() for k in extra if str(k).strip())
+
+
 def _is_opening_voucher(voucher_id) -> bool:
     """Avaavan saldon tosite (rebuild: AS1/<vv>)."""
     return str(voucher_id or "").upper().startswith("AS")
@@ -325,9 +339,9 @@ class Tasmauttaja:
 
         # Omat pankkitilit ovat aina sallittuja vastatilejä (sisäiset siirrot).
         sallitut_vastatilit = {1701, 2801, 1705, 2901, 2939, 1777, 2189}
-        config_path = os.path.join(
-            os.path.dirname(os.path.abspath(__file__)), "rebuild_config.json"
-        )
+        from paths import rebuild_config_path
+
+        config_path = rebuild_config_path()
         if os.path.exists(config_path):
             with open(config_path, "r", encoding="utf-8") as f:
                 config = json.load(f)
@@ -568,6 +582,7 @@ class Tasmauttaja:
 
         tositteet_dir = os.path.join(year_dir, "tositteet")
         kuitit_dir = os.path.join(year_dir, "kuitit")
+        vendor_keywords = _pdf_vendor_keywords()
 
         pdf_files = set()
         if os.path.exists(tositteet_dir):
@@ -664,7 +679,7 @@ class Tasmauttaja:
                         break
 
                     vendor = next(
-                        (v for v in _PDF_VENDOR_KEYWORDS if v in desc_lower), ""
+                        (v for v in vendor_keywords if v in desc_lower), ""
                     )
 
                     if (vendor and vendor in ptext) and (deb_sum > 0 and (amt_str_comma in ptext or amt_str_dot in ptext)):

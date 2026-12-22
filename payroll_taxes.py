@@ -6,8 +6,8 @@ jokainen lähetetty palkkatietoilmoitus ja erillisilmoitus.
 Määräpäivät palkanmaksukuukautta seuraavassa kuussa:
 - erillisilmoitus (sotu) tulorekisteriin viimeistään 5. päivä,
 - ennakonpidätys ja sotu OmaVeroon oma-aloitteisina veroina viimeistään 12. päivä.
-Viikonlopun määräpäivä siirtyy maanantaille. Arkipyhiä ei huomioida, joten
-varoitus tulee pikemmin liian aikaisin kuin liian myöhään.
+Ei-pankkipäivän (viikonloppu tai suomalainen pankkivapaapäivä) määräpäivä
+siirtyy seuraavalle pankkipäivälle (cashflow.next_banking_day).
 
 Kirjanpito: palkka kirjataan maksupäivälle (K 2921, K 2923). Eräpäivänä
 OmaVero veloittaa nämä verot verotililtä, ja clearing_vouchers tekee saman
@@ -22,6 +22,8 @@ import datetime as dt
 from dataclasses import dataclass
 from decimal import Decimal
 
+from cashflow import next_banking_day
+
 WITHHOLDING_ACCOUNT = "2921 Ennakonpidätysvelka"
 SOTU_ACCOUNT = "2923 Sairausvakuutusmaksuvelka"
 TAX_ACCOUNT = "2920 Verovelka (oma-aloitteiset verot)"
@@ -32,9 +34,7 @@ URGENT_DAYS = 3
 
 
 def _workday(day: dt.date) -> dt.date:
-    while day.weekday() >= 5:
-        day += dt.timedelta(days=1)
-    return day
+    return next_banking_day(day)
 
 
 def _next_month(year: int, month: int, day: int) -> dt.date:

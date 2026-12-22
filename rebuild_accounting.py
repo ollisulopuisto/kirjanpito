@@ -35,6 +35,7 @@ from paths import (
 from paths import (
     normalize_path,
     project_root,
+    template_path,
 )
 from reports import (
     export_journal_pdf,
@@ -49,7 +50,13 @@ from tax_report import (
     shareholder_lines,
 )
 from vat_rate_review import generate_vat_review_csv, load_verified_vat_splits
-from vat_report import calculate_vat, generate_vat_report_csv, generate_vat_report_pdf
+from vat_report import (
+    calculate_vat,
+    generate_vat_report_csv,
+    generate_vat_report_pdf,
+    reduced_14_vat_rate_label,
+    standard_vat_rate_label,
+)
 
 # Pankkitiliä koskevan korjaustositteen etuliite (säilyy rebuildissa).
 CORRECTION_PREFIX = "KO"
@@ -80,7 +87,7 @@ def get_tili_num(r):
 
 def load_chart_of_accounts(root_dir):
     accounts = {}
-    tilikartta_path = normalize_path(os.path.join(root_dir, "tilikartta.csv"))
+    tilikartta_path = template_path(root_dir, "tilikartta.csv")
     if not os.path.exists(tilikartta_path):
         return accounts
     with open(tilikartta_path, "r", encoding="utf-8") as f:
@@ -2576,13 +2583,12 @@ def main(year=None, finalize=False, force=False):
     print(
         f"\n================ YEARLY VAT RETURN (ALV-ILMOITUS) {year} ================"
     )
-    standard_rate_label = "25,5 %:n vero"
-    if str(year) < "2025":
-        standard_rate_label = "24 %:n vero"
+    standard_rate_label = standard_vat_rate_label(year)
+    reduced_14_label = reduced_14_vat_rate_label(year)
 
     print("\n# Vero kotimaan myynneistä verokannoittain")
     print(f"301_standard {standard_rate_label}:".ljust(65) + f"{official_vat.get('301_standard', Decimal('0.00')):10.2f} €")
-    print("301_14       14 %:n vero:".ljust(65) + f"{official_vat.get('301_14', Decimal('0.00')):10.2f} €")
+    print(f"301_14       {reduced_14_label}:".ljust(65) + f"{official_vat.get('301_14', Decimal('0.00')):10.2f} €")
     print("301_10       10 %:n vero:".ljust(65) + f"{official_vat.get('301_10', Decimal('0.00')):10.2f} €")
     print("301          Vero kotimaan myynnistä yhteensä:".ljust(65) + f"{official_vat.get('301', Decimal('0.00')):10.2f} €")
 
@@ -3009,11 +3015,17 @@ def main(year=None, finalize=False, force=False):
                     expense_vids.add(e.voucher_id)
 
             raw_missing = t_obj.etsi_puuttuvat_pdf_tositteet(year_dir)
+            # Viennit, joille kuittia ei tarvita (siirrot, viranomaiset,
+            # kulukorvaukset). Yhtiökohtaiset lisäykset konfiguraatiossa:
+            # "puuttuvat_kuitit_ohita": ["osakkaan nimi", "eläkevakuutusyhtiö"].
+            missing_receipt_skip = ["moved ", "verohallinto", "wise charges", "wise assets"] + [
+                str(k).lower() for k in config.get("puuttuvat_kuitit_ohita", [])
+            ]
             filtered_missing = []
             for item in raw_missing:
                 vid, pvm, amt, desc = item
                 d_lower = desc.lower()
-                if any(k in d_lower for k in ["moved ", "verohallinto", "wise charges", "wise assets", "olli aleksi sulopuisto", "varma", "ilmarinen"]):
+                if any(k in d_lower for k in missing_receipt_skip):
                     continue
                 if vid in expense_vids:
                     acc_info = ""

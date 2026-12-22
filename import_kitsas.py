@@ -7,7 +7,9 @@ import sys
 def main():
     print("=== Kitsas-tositteiden ja -liitteiden tuontityökalu ===")
 
-    workspace_root = os.path.dirname(os.path.abspath(__file__))
+    from paths import project_root
+
+    workspace_root = project_root()
 
     # Oletuspolut (etsitään useammasta mahdollisesta paikasta)
     # Kitsasin vienti on muotoa kitsas-export/<Yritys>/<tilikauden alku>.

@@ -20,8 +20,8 @@ def test_review_keeps_ambiguous_and_unmatched_amounts(tmp_path):
     review = []
     report = calculate_vat(rows, {}, review=review)
     assert report == calculate_vat(rows, {})
-    assert report['301_14'] == Decimal('0.02')
-    assert report['301_standard'] == Decimal('0.22')
+    assert report['301_14'] == Decimal('0.05')
+    assert report['301_standard'] == Decimal('0.19')
     assert len(review) == 3
     path = tmp_path / 'review.csv'
     generate_vat_review_csv(review, path)

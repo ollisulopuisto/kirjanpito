@@ -64,7 +64,9 @@ def main() -> None:
     parser.add_argument("--year", default=current_year, help=f"Accounting year to rebuild (default: {current_year})")
     args = parser.parse_args()
     
-    root_dir = os.path.dirname(os.path.abspath(__file__))
+    from paths import project_root
+
+    root_dir = project_root()
     incoming_dir = os.path.join(root_dir, "incoming")
     os.makedirs(incoming_dir, exist_ok=True)
 

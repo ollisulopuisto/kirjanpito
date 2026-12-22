@@ -364,3 +364,30 @@ def test_discount_and_note_survive_save_and_copy(tmp_path):
 
     assert first["selite"] == "Lehti 12/2026" and Decimal(first["ale_pros"]) == 10
     assert Decimal(second["ale_hinta"]) == Decimal("80.50") and "ale_pros" not in second
+
+
+def test_buyer_reference_comes_from_invoice_or_customer_default(tmp_path):
+    customer = dict(DATA["asiakas"], asiakkaan_viite="Oletusviite")
+    assert build(tmp_path, dict(DATA, asiakas=customer)).buyer_reference == "Oletusviite"
+    data = dict(DATA, asiakas=customer, asiakkaan_viite="Tämän laskun viite")
+    assert build(tmp_path, data).buyer_reference == "Tämän laskun viite"
+    assert build(tmp_path).buyer_reference is None
+
+
+def test_buyer_reference_is_saved_and_carried_to_a_copy(tmp_path):
+    from pypdf import PdfReader
+
+    invoice = build(tmp_path, dict(DATA, asiakkaan_viite="Riikka Virranta / Suomen Lehdistö"))
+    result = si.save_invoice(invoice, root_dir=str(tmp_path), config=CONFIG)
+    text = " ".join(p.extract_text() for p in PdfReader(result["pdf_path"]).pages)
+    assert "Asiakkaan viite" in text
+    sidecar = os.path.splitext(result["pdf_path"])[0] + ".json"
+    assert si.invoice_template(sidecar)["asiakkaan_viite"] == "Riikka Virranta / Suomen Lehdistö"
+
+
+def test_zero_rate_row_needs_an_exemption_reason(tmp_path):
+    data = {**DATA, "rivit": [{"kuvaus": "Artikkeli", "hinta": "500", "alv": "0"}]}
+    with pytest.raises(si.SalesInvoiceError, match="verottomuuden peruste"):
+        build(tmp_path, data)
+    data["rivit"][0]["alv_peruste"] = "Veroton, AVL 45 §"
+    assert build(tmp_path, data).rows[0].vat_exemption_reason == "Veroton, AVL 45 §"

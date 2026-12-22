@@ -37,7 +37,9 @@ class ExchangeRateService:
 
     async def fetch_all_rates(self):
         url = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml"
-        cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".cache")
+        from paths import cache_dir as _cache_dir
+
+        cache_dir = _cache_dir()
         cache_file = os.path.join(cache_dir, "eurofxref-hist.xml")
 
         # Varmista välimuistihakemisto

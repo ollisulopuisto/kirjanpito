@@ -161,6 +161,7 @@ def render_invoice_pdf(invoice, pdf_path, seller=None, notes=None):
         ("Eräpäivä", _fi_date(invoice.due_date)),
         ("Maksuehto", seller.get("maksuehto")),
         ("Viitenumero", invoice.reference_number),
+        ("Asiakkaan viite", invoice.buyer_reference),
         ("Valuutta", invoice.currency),
     ]
     meta_rows = [

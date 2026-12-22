@@ -14,7 +14,7 @@ from pdfplumber.utils.exceptions import PdfminerException
 from pypdfium2 import PdfiumError
 from rich.markup import escape
 from textual import on, work
-from textual.app import App, ComposeResult
+from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.css.query import NoMatches
@@ -39,7 +39,7 @@ from textual.widgets.data_table import CellDoesNotExist
 from journal_order import date_key, entry_key
 from logic import Tasmauttaja
 from main import load_all_data
-from paths import ENV_RECEIPTS, normalize_path, project_root
+from paths import ENV_RECEIPTS, normalize_path, project_root, template_path
 
 dir_path = project_root()
 
@@ -70,7 +70,7 @@ for arg in sys.argv:
 def load_chart_of_accounts():
     """Lataa tilikartan tilinumerot ja nimet."""
     accounts = {}
-    tilikartta_path = os.path.join(dir_path, "tilikartta.csv")
+    tilikartta_path = template_path(dir_path, "tilikartta.csv")
     if not os.path.exists(tilikartta_path):
         return accounts
     with open(tilikartta_path, "r", encoding="utf-8") as f:
@@ -1516,6 +1516,7 @@ class SalesClientModal(ModalScreen):
         ("client-street", "katuosoite", "Katuosoite"),
         ("client-postcode", "postinumero", "Postinumero"),
         ("client-city", "postitoimipaikka", "Postitoimipaikka"),
+        ("client-buyer-ref", "asiakkaan_viite", "Asiakkaan viite laskulle (oletus)"),
     )
 
     def __init__(self, client: dict | None = None):
@@ -1903,6 +1904,10 @@ class SalesInvoiceModal(ModalScreen):
         self.year = str(year)
         self.template = template
         self.draft_id = (template or {}).get("id")
+        # Lähettämättömän laskun muokkaus: sama numero ja viite, tiedostot korvataan.
+        self.edit_number = (template or {}).get("muokkaa_numero")
+        self.edit_reference = (template or {}).get("muokkaa_viite")
+        self.edit_sidecar = (template or {}).get("muokkaa_tiedosto")
         self.template_client_id = None
         saved_ids = {c.get("id") for c in registry.load_registry(dir_path)["clients"]}
         if template and template.get("asiakas_id") in saved_ids:
@@ -1958,7 +1963,9 @@ class SalesInvoiceModal(ModalScreen):
         if template.get("maksuaika_paivia"):
             due_days = template["maksuaika_paivia"]
         title = "Uusi myyntilasku"
-        if self.draft_id:
+        if self.edit_number:
+            title = f"Muokkaa laskua {self.edit_number} (lähettämätön)"
+        elif self.draft_id:
             title += " (luonnos)"
         elif template.get("laskun_numero"):
             title += f" (pohjana lasku {template['laskun_numero']})"
@@ -2008,6 +2015,11 @@ class SalesInvoiceModal(ModalScreen):
                 value=template.get("huomautus") or "",
                 placeholder="Huomautus (valinnainen)",
                 id="sales-invoice-note",
+            )
+            yield Input(
+                value=template.get("asiakkaan_viite") or "",
+                placeholder="Asiakkaan viite (tyhjä = asiakkaan oletus)",
+                id="sales-invoice-buyer-ref",
             )
             yield Static("", id="sales-invoice-status")
             yield Horizontal(
@@ -2167,6 +2179,7 @@ class SalesInvoiceModal(ModalScreen):
             "paiva": self.query_one("#sales-invoice-date", Input).value.strip(),
             "maksuaika_paivia": self.query_one("#sales-invoice-due-days", Input).value.strip(),
             "huomautus": self.query_one("#sales-invoice-note", Input).value.strip() or None,
+            "asiakkaan_viite": (self.query_one("#sales-invoice-buyer-ref", Input).value or "").strip() or None,
             "rivit": [{key: line.get(key, "") for key in LINE_FIELDS} for line in self.invoice_rows],
         }
         try:
@@ -2200,14 +2213,24 @@ class SalesInvoiceModal(ModalScreen):
                 "paiva": self.query_one("#sales-invoice-date", Input).value.strip(),
                 "maksuaika_paivia": due_days,
                 "huomautus": self.query_one("#sales-invoice-note", Input).value.strip() or None,
+                "asiakkaan_viite": (self.query_one("#sales-invoice-buyer-ref", Input).value or "").strip() or None,
                 "rivit": [
                     {key: line.get(key, "") for key in LINE_FIELDS}
                     for line in self.invoice_rows
                 ],
             }
+            edit_number = getattr(self, "edit_number", None)
+            if edit_number:
+                data["laskun_numero"] = edit_number
+                data["viite"] = self.edit_reference
             invoice = build_invoice(data, root_dir=dir_path)
             warnings = validate(invoice)
-            result = save_invoice(invoice, root_dir=dir_path, notes=data["huomautus"], xml=True)
+            result = save_invoice(
+                invoice, root_dir=dir_path, notes=data["huomautus"], xml=True,
+                overwrite=bool(edit_number),
+            )
+            if edit_number and self.edit_sidecar:
+                _retire_replaced_invoice(self.edit_sidecar, result)
         except (OSError, ValueError, InvalidOperation) as exc:
             status.update(f"[red]Laskun luonti epäonnistui: {escape(str(exc))}[/red]")
             return
@@ -2222,6 +2245,21 @@ class SalesInvoiceModal(ModalScreen):
 
     def action_cancel(self) -> None:
         self.dismiss(None)
+
+
+def _retire_replaced_invoice(old_sidecar: str, result: dict) -> None:
+    """Muokatun laskun vanhat tiedostot pois, jos nimi vaihtui (esim. asiakas vaihtui).
+
+    Saman nimiset tiedostot save_invoice on jo korvannut. Eri nimiset
+    nimetään .korvattu-päätteisiksi, jottei samalla numerolla jää kahta laskua.
+    """
+    old_stem = os.path.splitext(old_sidecar)[0]
+    if old_stem == os.path.splitext(result["pdf_path"])[0]:
+        return
+    for ext in (".json", ".pdf", ".xml"):
+        path = old_stem + ext
+        if os.path.exists(path):
+            os.replace(path, path + ".korvattu")
 
 
 class SalesInvoiceLineModal(ModalScreen):
@@ -2503,6 +2541,7 @@ def scan_receipt_folder(
     kansiossa voi olla satoja kuitteja. Kuvamuotoinen kuitti näkyy siksi
     tyhjänä, kunnes se avataan - vasta silloin OCR ajetaan.
     """
+    import expense_claim
     import invoice_booking as ib
     import receipt_cache
     import receipt_ledger
@@ -2556,6 +2595,12 @@ def scan_receipt_folder(
                     entry["status"] = f"lukuvirhe: {exc}"
                     rows.append(entry)
                     continue
+            elif (claim := expense_claim.read_back(path)) is not None:
+                # Oma kululasku: tiedot lomakkeelta, ei arvattuina tekstistä.
+                invoice = claim[0]
+                checksum = receipt_ledger.file_checksum(path)
+                fingerprint = receipt_ledger.content_fingerprint(path)
+                doc_ids = receipt_ledger.document_ids(path)
             else:
                 cached = receipt_cache.get(cache, path)
                 if cached is not None:
@@ -2655,6 +2700,122 @@ def scan_receipt_folder(
     return rows
 
 
+class ExpenseClaimModal(ModalScreen):
+    """Kululasku: ostosta tehdään tosite, joka kirjataan sitten kuittina (2941)."""
+
+    CSS = """
+    ExpenseClaimModal { align: center middle; }
+    #expense-form {
+        width: 90%; max-width: 90; height: auto; max-height: 90%;
+        border: thick $primary; background: $surface; padding: 1 2;
+    }
+    #expense-form .expense-row { height: auto; }
+    #expense-form .expense-field { width: 1fr; height: auto; margin-right: 1; }
+    #expense-status { height: auto; min-height: 1; margin-top: 1; }
+    #expense-buttons { height: 3; margin-top: 1; }
+    """
+    BINDINGS: ClassVar[list] = [
+        ("escape", "cancel", "Peruuta"),
+        Binding("ctrl+s", "create", "Luo ja kirjaa", priority=True),
+    ]
+
+    def __init__(self, claimant: str = "", company: str = ""):
+        super().__init__()
+        self.claimant = claimant
+        self.company = company
+
+    def compose(self) -> ComposeResult:
+        from datetime import date
+
+        from expense_claim import PAYMENT_METHODS
+
+        with Vertical(id="expense-form"):
+            yield Label("[bold]Uusi kululasku[/bold]  ostos omilla rahoilla, esim. käytetty laite käteisellä")
+            def field(label: str, widget):
+                return Vertical(Label(label), widget, classes="expense-field")
+
+            yield Horizontal(
+                field("Ostopäivä *", Input(value=f"{date.today():%d.%m.%Y}", placeholder="pp.kk.vvvv", id="expense-date")),
+                field("Myyjä *", Input(placeholder="nimi tai nimimerkki", id="expense-seller")),
+                classes="expense-row",
+            )
+            yield field("Mitä ostettiin *", Input(placeholder="esim. käytetty kannettava, merkki ja malli", id="expense-description"))
+            yield Horizontal(
+                field("Summa € *", Input(placeholder="75,00", id="expense-amount")),
+                field("ALV %", Input(value="0", id="expense-vat")),
+                field("Kulutili", Input(value="7690", id="expense-account")),
+                classes="expense-row",
+            )
+            yield field("Maksutapa", Select([(m, m) for m in PAYMENT_METHODS], value=PAYMENT_METHODS[0],
+                                           allow_blank=False, id="expense-payment"))
+            yield field("Liitteet", Input(placeholder="kuvat tai PDF:t, raahaa tiedostot tähän", id="expense-attachments"))
+            yield Static(
+                "Käytetystä tavarasta ei yleensä saa vähentää ALV:tä: jätä 0. "
+                "Liitteeksi esim. kuvakaappaus myynti-ilmoituksesta ja viesteistä.",
+                id="expense-status",
+            )
+            yield Horizontal(
+                Button("Luo tosite ja kirjaa (Ctrl+S)", id="btn-expense-create", variant="primary"),
+                Button("Peruuta", id="btn-expense-cancel"),
+                id="expense-buttons",
+            )
+
+    def on_mount(self) -> None:
+        self.query_one("#expense-seller", Input).focus()
+
+    def _claim(self):
+        from decimal import Decimal, InvalidOperation
+
+        import expense_claim as ec
+        import invoice_fields as fields
+
+        def val(field_id: str) -> str:
+            return self.query_one(f"#{field_id}", Input).value.strip()
+
+        day = fields.parse_date(val("expense-date"))
+        if day is None:
+            raise ec.ExpenseClaimError("Anna ostopäivä muodossa pp.kk.vvvv.")
+        amount = fields.parse_amount(val("expense-amount"))
+        if amount is None:
+            raise ec.ExpenseClaimError("Anna summa, esim. 75,00.")
+        try:
+            vat = Decimal((val("expense-vat") or "0").replace(",", ".")) / Decimal(100)
+        except InvalidOperation as exc:
+            raise ec.ExpenseClaimError("ALV-kanta numerona, esim. 0 tai 25,5.") from exc
+        claim = ec.ExpenseClaim(
+            day=day,
+            seller=val("expense-seller"),
+            description=val("expense-description"),
+            amount=amount,
+            vat_rate=vat,
+            account=val("expense-account") or "7690",
+            payment=str(self.query_one("#expense-payment", Select).value),
+            attachments=ec.parse_attachments(val("expense-attachments")),
+            claimant=self.claimant,
+            company=self.company,
+        )
+        claim.validate()
+        return claim
+
+    @on(Button.Pressed, "#btn-expense-create")
+    def action_create(self) -> None:
+        import expense_claim as ec
+
+        try:
+            claim = self._claim()
+        except ec.ExpenseClaimError as exc:
+            self.query_one("#expense-status", Static).update(f"[red]{escape(str(exc))}[/red]")
+            return
+        self.dismiss(claim)
+
+    @on(Button.Pressed, "#btn-expense-cancel")
+    def on_cancel(self) -> None:
+        self.dismiss(None)
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
+
 class BookReceiptModal(ModalScreen):
     """Kuitin kentät tarkistettavaksi ja korjattavaksi ennen kirjaamista.
 
@@ -2712,9 +2873,11 @@ class BookReceiptModal(ModalScreen):
     ]
 
     def __init__(self, pdf_path, invoice, config, year, journal_path, chart,
-                 taken_vouchers=()) -> None:
+                 taken_vouchers=(), expense_account: str = "") -> None:
         super().__init__()
         self.pdf_path = pdf_path
+        # Kululaskulla menotili on jo valittu lomakkeella.
+        self.expense_account = expense_account
         self.invoice = invoice
         self.config = config
         self.year = str(year)
@@ -2788,10 +2951,13 @@ class BookReceiptModal(ModalScreen):
                 ),
                 Horizontal(
                     Vertical(Label("Menotili"),
-                             Input(value="", placeholder="esim. 7660",
+                             Input(value=self.expense_account, placeholder="esim. 7660",
                                    id="f-account", classes="receipt-field")),
                     Vertical(Label("Vastatili (velka)"),
-                             Select(self.LIABILITIES, value="2871 Ostovelat",
+                             Select(self.LIABILITIES,
+                                    value=("2941 Velat osakkaille"
+                                           if inv.suggested_credit_account == 2941
+                                           else "2871 Ostovelat"),
                                     allow_blank=False, id="f-liability",
                                     classes="receipt-field")),
                 ),
@@ -3162,6 +3328,7 @@ class BookkeepingApp(App):
         ("t", "send_payer_summary", "Erillisilmoitus (sotu)"),
         ("v", "pay_taxes", "Veronmaksu (OmaVero)"),
         ("b", "reimburse", "Kulukorvaukset"),
+        ("n", "new_expense_claim", "Uusi kululasku"),
         ("p", "print_reports", "Tulosta PDF"),
         ("c", "edit_company", "Yrityksen tiedot"),
         ("a", "create_archive", "Luo arkisto"),
@@ -3199,6 +3366,25 @@ class BookkeepingApp(App):
         ("alt+f9", "switch_tab('budget_tab')", "Budjetti"),
         ("alt+f10", "switch_tab('deleted_tab')", "Poistetut"),
     ]
+
+    def get_system_commands(self, screen):
+        """Komentopaletti (Ctrl+P): Textualin omat ja jokainen nimetty pikanäppäin.
+
+        Paletti ei muuten tunne sovelluksen toimintoja lainkaan, joten
+        toiminto, jonka näppäintä ei muista, oli löydettävissä vain alapalkista.
+        """
+        yield from super().get_system_commands(screen)
+        seen = set()
+        for b in self.BINDINGS:
+            key, action, description = (b.key, b.action, b.description) if isinstance(b, Binding) else b
+            if not description or action in seen:
+                continue
+            seen.add(action)
+
+            async def run(action=action) -> None:
+                await self.run_action(action)
+
+            yield SystemCommand(description, f"Näppäin {key}", run)
 
     CSS = """
     #custom-header {
@@ -3296,6 +3482,12 @@ class BookkeepingApp(App):
         height: auto;
     }
     #sales-buttons Button, .sales-register-buttons Button {
+        margin-right: 1;
+    }
+    #receipts-buttons {
+        height: auto;
+    }
+    #receipts-buttons Button {
         margin-right: 1;
     }
     #summary-buttons Button {
@@ -3489,7 +3681,8 @@ class BookkeepingApp(App):
                             Button("Lue kansio uudelleen", id="btn-rescan-receipts"),
                             Button("Hae verkkolaskut (Maventa)", id="btn-fetch-maventa"),
                             Button("Ohita / palauta (s)", id="btn-skip-receipt"),
-                            id="summary-buttons",
+                            Button("Uusi kululasku (n)", id="btn-new-expense-claim"),
+                            id="receipts-buttons",
                         ),
                         DataTable(id="receipts_table", cursor_type="row"),
                     )
@@ -3513,6 +3706,14 @@ class BookkeepingApp(App):
                     yield Button(
                         "Kopioi uuden pohjaksi (l)",
                         id="btn-sales-copy",
+                    )
+                    yield Button(
+                        "Näytä PDF (Enter)",
+                        id="btn-sales-open-pdf",
+                    )
+                    yield Button(
+                        "Muokkaa lähettämätöntä",
+                        id="btn-sales-edit-unsent",
                     )
                 yield Label(
                     "Asiakkaat ja tuotteet tallentuvat paikalliseen rekisteriin. "
@@ -3863,6 +4064,14 @@ class BookkeepingApp(App):
 
         if btn_id == "btn-sales-copy":
             self.copy_selected_sales_invoice()
+            return
+
+        if btn_id == "btn-sales-open-pdf":
+            self.open_selected_sales_invoice_pdf()
+            return
+
+        if btn_id == "btn-sales-edit-unsent":
+            self.edit_selected_unsent_sales_invoice()
             return
 
         if btn_id == "btn-sales-register-client":
@@ -5516,6 +5725,38 @@ class BookkeepingApp(App):
 
         self.push_screen(SalesInvoiceModal(self.selected_year, template), completed)
 
+    def edit_selected_unsent_sales_invoice(self) -> None:
+        """Avaa lähettämättömän laskun lomakkeelle; tallennus pitää numeron ja viitteen."""
+        import json
+
+        from sales_invoice import invoice_template
+
+        sidecar_path = BookkeepingApp._selected_sales_invoice_sidecar(self)
+        if not sidecar_path:
+            return
+        try:
+            with open(sidecar_path, encoding="utf-8") as f:
+                data = json.load(f)
+            template = invoice_template(sidecar_path)
+        except (OSError, ValueError) as exc:
+            self.notify(f"Laskua ei voitu lukea: {escape(str(exc))}", severity="warning")
+            return
+        _, marked_paid = self._sales_payment_state(os.path.dirname(sidecar_path))
+        if data.get("sent") or os.path.basename(sidecar_path) in marked_paid:
+            self.notify(
+                "Vain lähettämätöntä laskua voi muokata. Lähetetylle tee "
+                "tarvittaessa hyvityslasku ja uusi lasku.",
+                severity="warning",
+            )
+            return
+        template.update(
+            paiva=data.get("invoice_date"),
+            muokkaa_numero=str(data.get("invoice_number") or ""),
+            muokkaa_viite=data.get("reference_number"),
+            muokkaa_tiedosto=sidecar_path,
+        )
+        self.create_sales_invoice(template)
+
     def copy_selected_sales_invoice(self) -> None:
         from sales_invoice import invoice_template
 
@@ -5767,6 +6008,25 @@ class BookkeepingApp(App):
             self.notify("Valitse laskurivi.", severity="warning")
             return None
         return os.path.join(directory, filename)
+
+    @on(DataTable.RowSelected, "#sales-invoices-table")
+    def _sales_invoice_row_selected(self) -> None:
+        self.open_selected_sales_invoice_pdf()
+
+    def open_selected_sales_invoice_pdf(self) -> None:
+        """Avaa valitun laskun PDF:n järjestelmän katseluohjelmaan (esikatselu ennen lähetystä)."""
+        sidecar_path = BookkeepingApp._selected_sales_invoice_sidecar(self)
+        if not sidecar_path:
+            return
+        pdf = os.path.splitext(sidecar_path)[0] + ".pdf"
+        if not os.path.exists(pdf):
+            self.notify(f"PDF:ää ei löydy: {escape(os.path.basename(pdf))}", severity="warning")
+            return
+        opener = "open" if sys.platform == "darwin" else "xdg-open"
+        try:
+            subprocess.Popen([opener, pdf], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError as exc:
+            self.notify(f"PDF:n avaus epäonnistui: {escape(str(exc))}", severity="error")
 
     def mark_selected_sales_invoice_sent(self) -> None:
         sidecar_path = BookkeepingApp._selected_sales_invoice_sidecar(self)
@@ -7338,6 +7598,39 @@ class BookkeepingApp(App):
 
         self.refresh_receipts()
 
+    @on(Button.Pressed, "#btn-new-expense-claim")
+    def action_new_expense_claim(self) -> None:
+        cfg = {}
+        try:
+            with open(os.path.join(dir_path, "rebuild_config.json"), encoding="utf-8") as f:
+                cfg = json.load(f)
+        except (OSError, ValueError):
+            pass
+        if not isinstance(cfg, dict):
+            cfg = {}
+        owner = ((cfg.get("shareholders") or [{}])[0]).get("name") or ""
+        self.push_screen(
+            ExpenseClaimModal(claimant=owner, company=cfg.get("company_name") or ""),
+            self.on_expense_claim,
+        )
+
+    def on_expense_claim(self, claim) -> None:
+        if claim is None:
+            return
+        import expense_claim as ec
+        from paths import receipt_inbox
+
+        inbox = receipt_inbox(self.selected_year)
+        try:
+            os.makedirs(inbox, exist_ok=True)
+            path = ec.build_pdf(ec.target_path(inbox, claim), claim)
+        except (OSError, ValueError) as exc:
+            self.notify(f"Kululaskua ei voitu tehdä: {escape(str(exc))}", severity="error")
+            return
+        self.notify(f"Kululasku tallennettu: {os.path.basename(path)}")
+        self.refresh_receipts()
+        self.show_receipt_modal(path, ec.to_invoice(claim, path), expense_account=claim.account)
+
     @on(DataTable.RowSelected, "#receipts_table")
     def on_receipt_selected(self, event: DataTable.RowSelected) -> None:
         path = event.row_key.value
@@ -7349,8 +7642,14 @@ class BookkeepingApp(App):
     @work(thread=True, exclusive=True, group="receipt-open")
     def open_receipt(self, path: str) -> None:
         """Kuitti luetaan avattaessa uudelleen, nyt OCR sallittuna."""
+        import expense_claim
         from pdf_parser import parse_pdf_invoice
 
+        claim = expense_claim.read_back(path)
+        if claim is not None:
+            invoice, account = claim
+            self.call_from_thread(self.show_receipt_modal, path, invoice, account)
+            return
         try:
             if path.lower().endswith(".xml"):
                 invoice = _parse_finvoice_file(path)
@@ -7363,7 +7662,7 @@ class BookkeepingApp(App):
             return
         self.call_from_thread(self.show_receipt_modal, path, invoice)
 
-    def show_receipt_modal(self, path: str, invoice) -> None:
+    def show_receipt_modal(self, path: str, invoice, expense_account: str = "") -> None:
         config_path = os.path.join(dir_path, "rebuild_config.json")
         try:
             with open(config_path, "r", encoding="utf-8") as f:
@@ -7381,7 +7680,7 @@ class BookkeepingApp(App):
         self.push_screen(
             BookReceiptModal(
                 path, invoice, config, self.selected_year, self.journal_path(),
-                self.chart, taken,
+                self.chart, taken, expense_account=expense_account,
             ),
             self.on_receipt_booked,
         )
