@@ -109,6 +109,38 @@ invoice_profiles.yaml       Toimittajakohtaiset laskujen lukusäännöt
 tietokantaan ja siirtää edellisen tilikauden loppusaldot uuden tilikauden
 alkusaldoiksi. TUI ajaa sen tarvittaessa itse.
 
+### ALV-kantojen tarkistus
+
+Tilikauden `raportit/alv_tarkistettavat.csv` luettelee epäselvät kotimaan
+myyntitositteet, ALV-kirjaukset ilman myyntiriviä ja täsmäämättömät
+lähde-erittelyt. Ehdotetut kannat ovat
+vain yhden verokannan senttipyöristysosumia, eivät vahvistettuja kantoja.
+Tarkista lista ennen ilmoittamista. Ilman vahvistettua erittelyä ohjelma
+säilyttää laskelmassa vanhan luokittelun ja kirjatut summat.
+
+Jos tarkistit summat ja kannat alkuperäiseltä laskulta, voit lisätä
+paikalliseen `<tilikausi>/alv_vahvistetut_kannat.json`-tiedostoon esimerkiksi:
+
+```json
+{
+  "ML1/26": {
+    "date": "01.02.2026",
+    "net": "0.25",
+    "source": "Myyntilasku 1001",
+    "vat_by_rate": {"13.5": "0.03"}
+  }
+}
+```
+
+Tosite, päivä ja nettopohja ovat alkuperäisen päiväkirjan tietoja. Lista ja
+erittely käyttävät alkuperäisiä tositetunnuksia myös tilikauden lukituksessa.
+`source` on tarkistetun
+laskun tunniste; ohjelma ei hae lähdettä automaattisesti. Erittelyn senttien
+ja etumerkkien on täsmättävä kirjattuun veroon. Sekakantaiselle laskulle
+anna veroerä kullekin kannalle; hyvityksessä summat ovat negatiivisia.
+Erittely vaikuttaa vain raportin kantajakoon, ei päiväkirjaan eikä veron
+yhteissummaan. Tarkista erittely uudelleen, jos tositteen sisältö muuttuu.
+
 Muut hyödylliset komennot:
 
 ```bash

@@ -49,6 +49,7 @@ from tax_report import (
     generate_tax_report_pdf,
     shareholder_lines,
 )
+from vat_rate_review import generate_vat_review_csv, load_verified_vat_splits
 from vat_report import (
     calculate_vat,
     generate_vat_report_csv,
@@ -1067,6 +1068,7 @@ def main(year=None, finalize=False, force=False):
         )
         finalize = True
 
+    verified_vat_splits = load_verified_vat_splits(os.path.join(year_dir, "alv_vahvistetut_kannat.json"))
     orig_journal_path = normalize_path(os.path.join(year_dir, "päiväkirja.csv"))
     new_journal_path = normalize_path(os.path.join(year_dir, "päiväkirja_cleaned.csv"))
     new_ledger_path = normalize_path(os.path.join(year_dir, "pääkirja_cleaned.csv"))
@@ -2287,6 +2289,8 @@ def main(year=None, finalize=False, force=False):
 
     final_journal.sort(key=get_journal_sort_key)
 
+    # VAT evidence and review use the original voucher IDs, even on finalize.
+    vat_journal = final_journal
     if finalize:
         # Group rows by current Tosite
         tosite_to_rows = collections.defaultdict(list)
@@ -2331,8 +2335,7 @@ def main(year=None, finalize=False, force=False):
                 seq += 1
                 new_tosite = f"{seq}/{year[-2:]}"
             for r in tosite_to_rows[old_tosite]:
-                r["Tosite"] = new_tosite
-                new_journal.append(r)
+                new_journal.append({**r, "Tosite": new_tosite})
 
         final_journal = new_journal
         print(
@@ -2539,7 +2542,12 @@ def main(year=None, finalize=False, force=False):
             )
 
     # 9. VAT return (ALV-ilmoitus)
-    official_vat = calculate_vat(final_journal, config)
+    vat_review = []
+    official_vat = calculate_vat(vat_journal, config, review=vat_review, verified_splits=verified_vat_splits)
+    vat_review_path = os.path.join(raportit_dir, "alv_tarkistettavat.csv")
+    generate_vat_review_csv(vat_review, vat_review_path)
+    if vat_review:
+        print(f"Tarkista ALV-erittely ({len(vat_review)} tositetta): {vat_review_path}")
 
     # Write to CSV
     vat_report_path = normalize_path(os.path.join(raportit_dir, "alv_cleaned.csv"))
