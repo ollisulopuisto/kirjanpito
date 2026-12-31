@@ -913,3 +913,21 @@ def test_marking_original_paid_settles_reminder(tmp_path):
     assert find_unpaid_purchase_invoices(str(tmp_path), [], today=date(2026, 12, 16)) == []
     statuses = {i["file"]: i["status"] for i in list_purchase_invoices(str(tmp_path), [], today=date(2026, 12, 16))}
     assert statuses == {"orig.xml": "KUITATTU", "reminder.xml": "KUITATTU"}
+
+
+def test_income_tax_estimate_adds_back_non_deductible_costs():
+    from types import SimpleNamespace
+
+    from dashboard import tax_position
+
+    entries = [
+        SimpleNamespace(account_number=3000, credit=Decimal(1000), debit=0),
+        SimpleNamespace(account_number=7660, credit=0, debit=Decimal(1000)),
+        SimpleNamespace(account_number=8770, credit=0, debit=Decimal(300)),
+        SimpleNamespace(account_number=9540, credit=0, debit=Decimal(200)),
+    ]
+    pos = tax_position(entries)
+    assert pos["profit"] == Decimal(-500)
+    assert pos["income_tax_estimate"] == 0
+    entries[0].credit = Decimal(1500)
+    assert tax_position(entries)["income_tax_estimate"] == Decimal("100.00")

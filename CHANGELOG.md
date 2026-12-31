@@ -8,6 +8,7 @@ and this project adheres to [Calendar Versioning](https://calver.org/).
 ## [Unreleased]
 
 ### Added
+- **Siirtyvät ostot (`x`):** tilauksesta velaksi kirjatun oston maksut kuittaavat velan myös seuraavalla tilikaudella ja useassa erässä, eivätkä kirjaudu uudeksi kuluksi. Myöhemmin saapuvan laskun kirjaaminen vaatii vahvistuksen.
 - **ALV-kantojen tarkistus:** epäselvien tositteiden tarkistuslista sekä paikallinen, lähdelaskusta tarkistetun veroerittelyn käyttö raportilla ilman muutosta päiväkirjaan tai veron yhteissummaan.
 - **Etusivu: laskun kuittaus maksetuksi:** osto- ja myyntilaskutaulukoissa on painike *Merkitse maksetuksi*, joka kirjaa laskun tilikauden `maksetut_laskut.json`:iin (pankkimatching ei näe esim. osamaksuja tai muulta tililtä maksettuja). Edellisen tilikauden maksamattomat laskut näkyvät nyt uuden vuoden Etusivulla, ja laskut sovitetaan myös viereisten tilikausien Wise-tiliotteisiin (vuodenvaihteen yli maksetut).
 - **Kustannuspaikan merkitseminen TUI:ssa (`k`):** tositteelle voi asettaa kustannuspaikan Tositteet- ja Tilit-välilehdillä; valintalistassa on asetuksista, korjauksista ja päiväkirjasta tunnetut nimet, ja tyhjä arvo poistaa kohdistuksen. Arvo tallentuu `rebuild_overrides.json`:iin avaimella `Kustannuspaikka` (rivikohtainen arvo voittaa tositetason). Tositteen tietotaulukossa on uusi sarake `Kustannuspaikka`.
@@ -32,6 +33,8 @@ and this project adheres to [Calendar Versioning](https://calver.org/).
 - Testit aiemmin testaamattomille moduuleille: `tests/test_diagnostics.py` (16 testiä: summien jäsennys, pääkirjan luku, kaikkien yhdeksän tarkistuksen tulosteet), `tests/test_sales_invoice_registry.py` (12 testiä: rekisterin lataus, tallennus, duplikaattitarkistukset), `tests/test_import_kitsas.py` (5 testiä: kopiointi, vuoden poiminta, peruutus, virheet) ja `tests/test_check_dups.py` (6 testiä: ryhmittely, summat, aikaikkuna).
 
 ### Fixed
+- **Vähennyskelvottomat kulut 6B-laskelmassa ja tuloveroarviossa:** veronkorotukset, myöhästymismaksut ja verojen viivästysseuraamukset (8770–8800, 8867, 8870, 9540) eivät enää pienennä verotettavaa tuloa.
+- **Jälleenrakennus TUI:sta erillisellä datakansiolla:** `rebuild_accounting.py` haetaan koodikansiosta eikä `KIRJANPITO_ROOT`-kansiosta.
 - **Tuloslaskelman CSV/PDF, erät 9000-:** RAHOITUSTUOTOT JA -KULUT -otsikko näytti aina 0,00, tuloverot listattiin rahoituserien alle ja viimeinen rivi oli nimetty "ennen veroja", vaikka verot oli vähennetty. Nyt rakenne on PMA:n kaavan mukainen: rahoituserät nettona (kulut negatiivisina), *Voitto (-tappio) ennen tilinpäätössiirtoja ja veroja*, tilinpäätössiirrot, tuloverot ja *TILIKAUDEN VOITTO (-TAPPIO)*.
 - Queued report printing retains its requested fiscal year and does not refresh the current view from failed or old-year output.
 - Budget comparison shows an explicit read error instead of reporting differences against sample numbers when settings are unreadable; explicit empty budgets retain zero amounts.

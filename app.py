@@ -42,6 +42,8 @@ from main import load_all_data
 from paths import ENV_RECEIPTS, normalize_path, project_root, template_path
 
 dir_path = project_root()
+# Datakansio voi olla muualla (KIRJANPITO_ROOT), skripti on aina koodin vieressä.
+REBUILD_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rebuild_accounting.py")
 
 # Etsitään saatavilla olevat tilikausihakemistot (4-numeroiset kansiot)
 available_years = sorted(
@@ -2894,6 +2896,8 @@ class BookReceiptModal(ModalScreen):
         self.duplicate_of: list[str] = []
         self.booked_records = []
         self.doc_ids = []
+        self.carried = []
+        self.document_text = ""
         self._duplicate_confirmed = False
         # Esikatselun teksti sellaisenaan. Static ei anna sisältöään takaisin,
         # ja juuri tämä teksti on se, jonka perusteella ihminen päättää.
@@ -2981,9 +2985,20 @@ class BookReceiptModal(ModalScreen):
         self.booked_records = receipt_ledger.load_booked()
         if self.pdf_path.lower().endswith(".pdf"):
             self.doc_ids = receipt_ledger.document_ids(self.pdf_path)
+        self._load_carried()
         self._suggest_tosite()
         self._rebuild()
         self.query_one("#f-supplier", Input).focus()
+
+    def _load_carried(self) -> None:
+        import carried_purchases as cp
+
+        try:
+            self.carried = cp.load(dir_path)
+        except (OSError, ValueError, TypeError) as exc:
+            self.notify(f"Siirtyviä ostoja ei voitu lukea: {exc}", severity="error", timeout=10)
+        if self.carried:
+            self.document_text = cp.document_text(self.pdf_path)
 
     # -- kenttien luku --------------------------------------------------
 
@@ -3111,7 +3126,20 @@ class BookReceiptModal(ModalScreen):
         kuiteista on. Ilman tätä kirjausikkuna kutsuisi kirjaamaan laskuksi
         kulun, joka on jo kirjattu maksusta.
         """
+        import carried_purchases as cp
         import receipt_ledger
+
+        carried = cp.matches_invoice(
+            self.carried, self.document_text, invoice.supplier_name,
+            invoice.total_amount, invoice.invoice_date,
+        )
+        if carried:
+            self.duplicate_of = carried
+            return (
+                f"  [bold red]Osto on jo kirjattu tilauksesta: {escape(', '.join(carried[:3]))}[/bold red] "
+                f"[red](siirtyvä osto).[/red]\n"
+                f"  [red]Kirjaaminen tekisi kulusta tuplan ja vaatii vahvistuksen.[/red]"
+            )
 
         registered = receipt_ledger.find_booked(
             self.booked_records, None, None, self.doc_ids,
@@ -3295,6 +3323,67 @@ def wise_autofetch_default():
     return "PYTEST_CURRENT_TEST" not in os.environ
 
 
+class CarriedPurchaseModal(ModalScreen):
+    """Merkitsee ostovelan, jonka maksu ja lasku tulevat myöhemmin."""
+
+    CSS = """
+    CarriedPurchaseModal { align: center middle; background: rgba(0, 0, 0, 0.7); }
+    #cp-container {
+        width: 76; height: auto; border: thick $primary;
+        background: $surface; padding: 1 2;
+    }
+    #cp-buttons { height: auto; align: right middle; margin-top: 1; }
+    #cp-buttons Button { margin-left: 2; }
+    """
+    BINDINGS: ClassVar[list] = [("escape", "cancel", "Peruuta")]
+
+    def __init__(self, tosite: str, amount, keywords: list[str], order: str, until: str, registered: bool):
+        super().__init__()
+        self.tosite, self.amount = tosite, amount
+        self.keywords, self.order, self.until = keywords, order, until
+        self.registered = registered
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="cp-container"):
+            yield Label(f"[bold]Siirtyvä osto {escape(self.tosite)}, {self.amount:.2f} €[/bold]")
+            yield Label("Maksut kuittaavat tämän velan eivätkä kirjaudu uudeksi kuluksi.")
+            yield Label("Maksun hakusanat pilkulla erotettuna:")
+            yield Input(value=", ".join(self.keywords), id="cp-keywords")
+            yield Label("Tilausnumero (tunnistaa myöhemmin tulevan laskun):")
+            yield Input(value=self.order, id="cp-order")
+            yield Label("Maksuja odotetaan viimeistään (pp.kk.vvvv):")
+            yield Input(value=self.until, id="cp-until")
+            with Horizontal(id="cp-buttons"):
+                yield Button("Tallenna", variant="primary", id="cp-save")
+                if self.registered:
+                    yield Button("Poista merkintä", variant="warning", id="cp-remove")
+                yield Button("Peruuta", id="cp-cancel")
+
+    @on(Button.Pressed, "#cp-save")
+    @on(Input.Submitted)
+    def on_save(self) -> None:
+        import carried_purchases as cp
+
+        try:
+            until = cp.parse_day(self.query_one("#cp-until", Input).value)
+        except ValueError:
+            self.notify("Anna päivä muodossa pp.kk.vvvv.", severity="error")
+            return
+        self.dismiss({
+            "keywords": self.query_one("#cp-keywords", Input).value.split(","),
+            "order_number": self.query_one("#cp-order", Input).value,
+            "valid_until": until,
+        })
+
+    @on(Button.Pressed, "#cp-remove")
+    def on_remove(self) -> None:
+        self.dismiss({"remove": True})
+
+    @on(Button.Pressed, "#cp-cancel")
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
+
 class BookkeepingApp(App):
     """Yhdistetty kirjanpidon täsmäytys-, selain- ja korjaustyökalu."""
 
@@ -3320,6 +3409,7 @@ class BookkeepingApp(App):
         ("q", "quit", "Lopeta"),
         ("e", "edit_row", "Muokkaa riviä"),
         ("k", "edit_cost_center", "Kustannuspaikka"),
+        ("x", "carry_purchase", "Siirtyvä osto"),
         ("d", "delete_overrides", "Poista korjaukset"),
         ("delete", "soft_delete_selected", "Pehmeä poisto"),
         ("u", "restore_selected", "Palauta tosite"),
@@ -4726,6 +4816,49 @@ class BookkeepingApp(App):
             self.on_cost_center_completed,
         )
 
+    def action_carry_purchase(self) -> None:
+        """Merkitsee valitun ostotositteen siirtyväksi, jottei maksu tai lasku tuplaa kulua."""
+        from datetime import date, timedelta
+
+        import carried_purchases as cp
+
+        tosite = getattr(self, "selected_tosite", None)
+        if _active_tab_of(self) != "vouchers_tab" or not tosite:
+            self.notify("Valitse ensin tosite Tositteet-välilehdeltä.", severity="warning")
+            return
+        rows = next((rows for t, rows in self.browser_vouchers if t == tosite), [])
+        liability = cp.liability_of(rows)
+        if liability is None:
+            self.notify("Vain ostovelaksi kirjatun tositteen voi merkitä siirtyväksi.", severity="warning")
+            return
+        account, amount = liability
+        try:
+            day = cp.parse_day(rows[0]["Pvm"])
+            old = cp.find(cp.load(dir_path), self.selected_year, tosite)
+        except (OSError, ValueError, TypeError) as exc:
+            self.notify(f"Siirtyvää ostoa ei avattu: {exc}", severity="error")
+            return
+        keywords, order = (old["hakusanat"], old.get("tilausnumero", "")) if old else cp.suggest(rows)
+        until = date.fromisoformat(old["voimassa"]) if old else day + timedelta(days=cp.DEFAULT_DAYS)
+        year = self.selected_year
+
+        def done(result: dict | None) -> None:
+            if result is None:
+                return
+            try:
+                if result.get("remove"):
+                    cp.unregister(dir_path, year, tosite)
+                else:
+                    cp.register(dir_path, year, tosite, day, amount, account, **result)
+            except (OSError, ValueError, TypeError) as exc:
+                self.notify(f"Siirtyvää ostoa ei tallennettu: {exc}", severity="error")
+                return
+            self.run_rebuild()
+
+        self.push_screen(
+            CarriedPurchaseModal(tosite, amount, keywords, order, f"{until:%d.%m.%Y}", old is not None), done
+        )
+
     def on_cost_center_completed(self, result: str | None) -> None:
         """Tallentaa tositetason kustannuspaikan rebuild_overrides.json:iin.
 
@@ -5657,7 +5790,7 @@ class BookkeepingApp(App):
             import asyncio
 
             try:
-                cmd = [sys.executable, "rebuild_accounting.py", "--year", requested_year]
+                cmd = [sys.executable, REBUILD_SCRIPT, "--year", requested_year]
                 if finalize:
                     cmd.append("--finalize")
                 res = await asyncio.to_thread(
@@ -6141,7 +6274,7 @@ class BookkeepingApp(App):
             try:
                 cmd = [
                     sys.executable,
-                    "rebuild_accounting.py",
+                    REBUILD_SCRIPT,
                     "--year",
                     selected_year,
                 ]
@@ -6255,7 +6388,7 @@ class BookkeepingApp(App):
                     finalize = False
                 cmd = [
                     sys.executable,
-                    "rebuild_accounting.py",
+                    REBUILD_SCRIPT,
                     "--year",
                     requested_year,
                 ]

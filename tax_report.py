@@ -4,6 +4,11 @@ from decimal import Decimal
 
 from csv_safety import escape_row
 
+# Kirjanpidon kuluja, joita ei vähennetä verotuksessa: veronkorotukset ja
+# myöhästymismaksut, muut vähennyskelvottomat liikekulut, luovutustappiot ja
+# verojen viivästysseuraamukset.
+NON_DEDUCTIBLE_ACCOUNTS = ("8770", "8780", "8790", "8800", "8867", "8870", "9540")
+
 SIIRTO_HUOMAUTUS = (
     "HUOM: tilikaudella on tilinpäätössiirtoja (tilit 9700-9899). "
     "Varmista niiden verotuskäsittely tilintarkastajalta."
@@ -114,6 +119,15 @@ def calculate_tax_report(pl_data, bs_data, journal_rows=None, shareholders=None)
     # Rahoituskulut (if any)
     report["rahoituskulut"] = rahoituskulut
 
+    non_deductible = {
+        acc: pl_data["accounts"][acc][0] for acc in NON_DEDUCTIBLE_ACCOUNTS if acc in pl_data["accounts"]
+    }
+    report["vahennyskelvottomat_kulut"] = sum(non_deductible.values(), Decimal("0.00"))
+    report["toiminnan_muut_kulut"] -= sum(
+        (v for acc, v in non_deductible.items() if acc.startswith("8")), Decimal("0.00")
+    )
+    report["rahoituskulut"] -= non_deductible.get("9540", Decimal("0.00"))
+
     # Tilinpäätössiirrot (9700-9899): poistoeron ja varausten muutokset sekä
     # konserniavustukset. Saadut (9880) esitetään tuottona ja annetut (9890)
     # kulona omilla riveillään, muut siirrot (poistoero, varaukset) nettokulona.
@@ -147,13 +161,14 @@ def calculate_tax_report(pl_data, bs_data, journal_rows=None, shareholders=None)
         + report["annetut_konserniavustukset"]
     )
 
-    tulos = report["tuotot_yhteensa"] - report["kulut_yhteensa"]
+    verotulos = report["tuotot_yhteensa"] - report["kulut_yhteensa"]
+    tulos = verotulos - report["vahennyskelvottomat_kulut"]
     report["tulos"] = tulos
-    if tulos < Decimal("0.00"):
+    if verotulos < Decimal("0.00"):
         report["verotettava_tulos"] = Decimal("0.00")
-        report["verotuksessa_vahvistettava_tappio"] = -tulos
+        report["verotuksessa_vahvistettava_tappio"] = -verotulos
     else:
-        report["verotettava_tulos"] = tulos
+        report["verotettava_tulos"] = verotulos
         report["verotuksessa_vahvistettava_tappio"] = Decimal("0.00")
 
     # --- 3. Varallisuuslaskelma (Varat) ---
@@ -332,7 +347,8 @@ def generate_tax_report_csv(report, filepath):
         writer.writerow(["Rahoituskulut", f"{report.get('rahoituskulut', Decimal('0.00')):.2f}"])
         writer.writerow(["Annetut konserniavustukset", f"{report.get('annetut_konserniavustukset', Decimal('0.00')):.2f}"])
         writer.writerow(["Muut tilinpäätössiirrot (netto)", f"{report.get('tilinpaatossiirrot', Decimal('0.00')):.2f}"])
-        writer.writerow(["Kulut yhteensä", f"{report['kulut_yhteensa']:.2f}"])
+        writer.writerow(["Vähennyskelpoiset kulut yhteensä", f"{report['kulut_yhteensa']:.2f}"])
+        writer.writerow(["Vähennyskelvottomat kulut", f"{report.get('vahennyskelvottomat_kulut', Decimal('0.00')):.2f}"])
         writer.writerow(["Verotettava tulos", f"{report['verotettava_tulos']:.2f}"])
         writer.writerow(["Verotuksessa vahvistettava tappio", f"{report['verotuksessa_vahvistettava_tappio']:.2f}"])
         if report.get("tarkista_siirrot"):
@@ -487,6 +503,7 @@ def generate_tax_report_pdf(
         ("annetut_konserniavustukset", "Annetut konserniavustukset", report.get("annetut_konserniavustukset", Decimal("0.00")), "info"),
         ("tilinpaatossiirrot", "Muut tilinpäätössiirrot (poistoero, varaukset, netto)", report.get("tilinpaatossiirrot", Decimal("0.00")), "info"),
         ("kulut_yhteensa", "Vähennyskelpoiset kulut yhteensä", report["kulut_yhteensa"], "subtotal"),
+        ("vahennyskelvottomat_kulut", "Vähennyskelvottomat kulut", report.get("vahennyskelvottomat_kulut", Decimal("0.00")), "info"),
         
         # Part 3: Tuloksen yhteenveto
         ("heading", "Verotettava tulos / Tappio", None, "heading"),

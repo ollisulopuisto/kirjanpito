@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from finvoice_parser import parse_finvoice
+from tax_report import NON_DEDUCTIBLE_ACCOUNTS
 
 # Käsin maksetuiksi merkityt laskut tilikauden hakemistossa:
 # {"osto": {"<tiedosto>": "vvvv-kk-pp"}, "myynti": {...}}. Pankkimatching ei
@@ -644,6 +645,7 @@ def tax_position(entries: list) -> dict:
     """
     balances: dict[int, Decimal] = {}
     profit = Decimal(0)
+    non_deductible = Decimal(0)
     income_tax_booked = False
     for e in entries or []:
         num = int(getattr(e, "account_number", 0) or 0)
@@ -651,6 +653,8 @@ def tax_position(entries: list) -> dict:
         balances[num] = balances.get(num, Decimal(0)) + net
         if 3000 <= num < 9900:
             profit += net
+            if str(num) in NON_DEDUCTIBLE_ACCOUNTS:
+                non_deductible -= net
         elif num >= 9900:
             income_tax_booked = True
 
@@ -662,8 +666,9 @@ def tax_position(entries: list) -> dict:
     other = total(OTHER_TAX_LIABILITIES) + total(TAX_RECEIVABLES)
     payroll = total(PAYROLL_TAX_LIABILITIES)
     estimate = Decimal(0)
-    if not income_tax_booked and profit > 0:
-        estimate = (profit * INCOME_TAX_RATE).quantize(Decimal("0.01"))
+    taxable = profit + non_deductible
+    if not income_tax_booked and taxable > 0:
+        estimate = (taxable * INCOME_TAX_RATE).quantize(Decimal("0.01"))
     return {
         "vat": vat,
         "tax_account": paid,

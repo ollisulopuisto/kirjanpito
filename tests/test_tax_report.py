@@ -256,3 +256,24 @@ def test_osakastiedot_overdraft_on_2941_counts_as_loan():
     [row] = report["osakastiedot"]
     assert row["osakaslainat"] == Decimal("4671.83")
     assert row["velat_osakkaalle"] == Decimal("0.00")
+
+
+def test_non_deductible_costs_do_not_reduce_taxable_income():
+    pl = {
+        "groups": {"LIIKEVAIHTO": Decimal(1000), "LIIKETOIMINNAN MUUT KULUT": Decimal(900)},
+        "accounts": {
+            "3000": (Decimal(1000), "Myynti"),
+            "7660": (Decimal(600), "Atk-kulut"),
+            "8770": (Decimal(300), "Veronkorotukset, vähennyskelvottomat"),
+            "9540": (Decimal(150), "Verojen viivästysseuraamukset"),
+        },
+    }
+    bs = {"assets": {}, "liabilities": {}, "total_assets": Decimal(0), "total_liabilities": Decimal(0)}
+    report = calculate_tax_report(pl, bs)
+    assert report["tulos"] == Decimal(-50)
+    assert report["tilikauden_tappio"] == Decimal(50)
+    assert report["vahennyskelvottomat_kulut"] == Decimal(450)
+    assert report["toiminnan_muut_kulut"] == Decimal(600)
+    assert report["rahoituskulut"] == 0
+    assert report["verotettava_tulos"] == Decimal(400)
+    assert report["verotuksessa_vahvistettava_tappio"] == 0

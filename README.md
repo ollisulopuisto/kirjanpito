@@ -31,6 +31,12 @@ omassa kirjanpidossasi.
 - Ehdottaa laskulle kirjauksen ja tekee Wiseen maksuluonnoksen eräpäivää
   edeltäväksi arkipäiväksi. Maksut allekirjoitetaan omalla RSA-avaimella.
 - Kokoaa omalla kortilla maksetut kuitit kulukorvaukseksi.
+- Siirtyvä osto (`x` Tositteet-välilehdellä): tilauksesta velaksi kirjatun
+  oston myöhemmät maksut, myös seuraavalla tilikaudella ja useassa erässä,
+  kuittaavat velan eivätkä kirjaudu uudeksi kuluksi. Laskun kirjaaminen vaatii
+  vahvistuksen. Tiedot ovat tiedostossa `siirtyvat_ostot.json`. Jos muu saman
+  toimittajan maksu kohdistuu ostoon, lisää sen Wise-tunniste (näkyy
+  tarkistuksissa) merkinnän `ohita`-listaan.
 
 **Myynti**
 - Tekee myyntilaskun PDF:nä ja Finvoice-XML:nä. Laskunumero ja viite

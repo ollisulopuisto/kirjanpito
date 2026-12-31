@@ -11,6 +11,8 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 import db
+from carried_purchases import Settler
+from carried_purchases import marker as carried_marker
 from cost_center import (
     apply_cost_centers,
     export_cost_center_report_csv,
@@ -1345,6 +1347,10 @@ def main(year=None, finalize=False, force=False):
     # 4. Generate clean bank transaction vouchers
     cleaned_vouchers = {}
     matched_sub_vouchers = set()
+    carried = Settler(root_dir, year)
+    # Siirtyvän oston maksut kohdistaa vain rekisteri: väljä summahaku voisi
+    # liittää tositteeseen vieraan maksun.
+    matched_sub_vouchers.update(k for k in orig_sub_vouchers if k[0] in carried.vouchers())
 
 
     # A. Säästötilit / jarit (rooli savings)
@@ -1716,6 +1722,17 @@ def main(year=None, finalize=False, force=False):
                 checking_vouchers_count += 1
                 continue
 
+            if b_amt < 0:
+                payee = f"{desc} {tx.get('Payee Name') or ''} {tx.get('Merchant') or ''}"
+                purchase = carried.match(b_date, -b_amt - fee, payee, tw_id.strip())
+                if purchase:
+                    cleaned_vouchers[tosite] = settlement_lines(
+                        date_str, tosite, f"{desc} {carried_marker(purchase)}", b_amt, fee,
+                        purchase["tili"], is_purchase=True, bank_account=acct.ledger_label,
+                    )
+                    checking_vouchers_count += 1
+                    continue
+
             # Match using the new checking-specific matcher
             matched_key = find_original_sub_voucher(
                 b_date,
@@ -2081,6 +2098,9 @@ def main(year=None, finalize=False, force=False):
                 checking_vouchers_count += 1
 
         print(f"Generated {checking_vouchers_count} vouchers for {acct.display} ({acct.ledger}).")
+
+    for line in carried.report():
+        print(line)
 
     # --- SMART DEDUPLICATION FOR NON-BANK VOUCHERS ---
     def get_pl_impact(rows):
@@ -2639,9 +2659,6 @@ def main(year=None, finalize=False, force=False):
     print(f"Total Expenses (Costs):    {total_expenses:.2f} €")
     print(f"Financial Income (Interest): {interest_income:.2f} €")
     print(f"Net Profit (Tilikauden tulos): {net_profit:.2f} €")
-    print(
-        f"Corporate Income Tax (20%):  {max(Decimal('0.00'), net_profit * Decimal('0.20')):.2f} € (Veroilmoitus 6B)"
-    )
 
     # 11. Balance Sheet
     C_BOLD = "\033[1m"
@@ -2951,10 +2968,12 @@ def main(year=None, finalize=False, force=False):
         print("Muut tilinpäätössiirrot (netto):".ljust(65) + f"{tax_report['tilinpaatossiirrot']:10.2f} €")
         if tax_report["tarkista_siirrot"]:
             print("VAROITUS: tilikaudella on tilinpäätössiirtoja; varmista verotuskäsittely tilintarkastajalta.")
-        print("Kulut yhteensä:".ljust(65) + f"{tax_report['kulut_yhteensa']:10.2f} €")
+        print("Vähennyskelpoiset kulut yhteensä:".ljust(65) + f"{tax_report['kulut_yhteensa']:10.2f} €")
+        print("Vähennyskelvottomat kulut:".ljust(65) + f"{tax_report['vahennyskelvottomat_kulut']:10.2f} €")
 
         print("\n# Verotettava tulos / Tappio")
         print("Verotettava tulos:".ljust(65) + f"{tax_report['verotettava_tulos']:10.2f} €")
+        print("Tulovero 20 % ennen aiempien vuosien tappioita:".ljust(65) + f"{tax_report['verotettava_tulos'] * Decimal('0.20'):10.2f} €")
         print("Verotuksessa vahvistettava tappio:".ljust(65) + f"{tax_report['verotuksessa_vahvistettava_tappio']:10.2f} €")
 
         print("\n# Varallisuuslaskelma – Varat")
