@@ -442,7 +442,7 @@ def test_crash_between_write_and_rename_leaves_one_statement(tmp_path, monkeypat
 
     directory = tmp_path / "2026" / "tiliotteet" / "ajantasaiset"
     os.makedirs(directory)
-    stale = statement_filename(100000002, "EUR", date(2026, 1, 1), date(2026, 12, 31))
+    stale = statement_filename(100000002, "EUR", date(2026, 1, 1), date(2026, 6, 30))
     (directory / stale).write_text("ALKUPERÄINEN", encoding="utf-8")
 
     real_replace = paths.os.replace
