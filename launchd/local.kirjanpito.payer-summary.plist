@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+Työnantajan erillisilmoitus tulorekisteriin (payroll_schedule.py), jos
+päättyneessä kuussa on maksettu palkkaa. Ajetaan joka aamu, lähettää 3. päivästä. launchd ajaa väliin jääneen ajon heräämisen jälkeen.
+
+Asennus:
+  cp launchd/local.kirjanpito.payer-summary.plist ~/Library/LaunchAgents/
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.kirjanpito.payer-summary.plist
+Poisto:
+  launchctl bootout gui/$(id -u)/local.kirjanpito.payer-summary
+Loki: /tmp/kirjanpito-payer-summary.log
+-->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.kirjanpito.payer-summary</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/YOU/.local/bin/uv</string>
+		<string>run</string>
+		<string>--project</string>
+		<string>/Users/YOU/kirjanpito</string>
+		<string>python</string>
+		<string>/Users/YOU/kirjanpito/payroll_schedule.py</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>/Users/YOU/kirjanpito</string>
+	<key>StartCalendarInterval</key>
+	<dict><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+	<key>StandardOutPath</key>
+	<string>/tmp/kirjanpito-payer-summary.log</string>
+	<key>StandardErrorPath</key>
+	<string>/tmp/kirjanpito-payer-summary.log</string>
+</dict>
+</plist>

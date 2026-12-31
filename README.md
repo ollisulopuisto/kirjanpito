@@ -177,8 +177,10 @@ uv run python import_kitsas.py       # tuo Kitsasin tositeviennin arkistoon
 - **Integraatiot:** jokainen vaatii omat tunnukset palveluntarjoajalta:
   Maventan vendor-avain, Enable Bankingin sovellus, Verohallinnon
   varmenne ja ohjelmistoavain sekä Wisen API-tunnus ja maksuavain.
-- **Ajastus:** `launchd/`-hakemistossa on macOS:n ajastusmalli; Linuxissa
-  `wise_schedule.py` ajetaan cronilla ja ilmoitukset tulevat
+- **Ajastus:** `launchd/`-hakemistossa ovat macOS:n ajastusmallit Wisen
+  maksuluonnoksille (`wise_schedule.py`) ja työnantajan erillisilmoitukselle
+  (`payroll_schedule.py`, lähettää ilman vahvistusta, jos kuussa on maksettu
+  palkkaa). Linuxissa ne ajetaan cronilla ja ilmoitukset tulevat
   `notify-send`illä.
 
 Ohjelma ei ole tilitoimiston ohjelmisto eikä korvaa kirjanpitäjää. Tarkista

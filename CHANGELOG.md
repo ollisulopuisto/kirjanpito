@@ -8,6 +8,7 @@ and this project adheres to [Calendar Versioning](https://calver.org/).
 ## [Unreleased]
 
 ### Added
+- **Erillisilmoitus automaattisesti (`payroll_schedule.py`):** palkkakuukauden erillisilmoitus lähtee tulorekisteriin seuraavan kuun 3. päivästä alkaen. Epäselväksi jäänyttä lähetystä ei toisteta.
 - **Siirtyvät ostot (`x`):** tilauksesta velaksi kirjatun oston maksut kuittaavat velan myös seuraavalla tilikaudella ja useassa erässä, eivätkä kirjaudu uudeksi kuluksi. Myöhemmin saapuvan laskun kirjaaminen vaatii vahvistuksen.
 - **ALV-kantojen tarkistus:** epäselvien tositteiden tarkistuslista sekä paikallinen, lähdelaskusta tarkistetun veroerittelyn käyttö raportilla ilman muutosta päiväkirjaan tai veron yhteissummaan.
 - **Etusivu: laskun kuittaus maksetuksi:** osto- ja myyntilaskutaulukoissa on painike *Merkitse maksetuksi*, joka kirjaa laskun tilikauden `maksetut_laskut.json`:iin (pankkimatching ei näe esim. osamaksuja tai muulta tililtä maksettuja). Edellisen tilikauden maksamattomat laskut näkyvät nyt uuden vuoden Etusivulla, ja laskut sovitetaan myös viereisten tilikausien Wise-tiliotteisiin (vuodenvaihteen yli maksetut).
