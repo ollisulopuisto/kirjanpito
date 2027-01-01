@@ -3323,6 +3323,136 @@ def wise_autofetch_default():
     return "PYTEST_CURRENT_TEST" not in os.environ
 
 
+class WageModal(ModalScreen):
+    """Palkanmaksu osakkaalle: tiedot, joista tehdään laskelma vahvistettavaksi."""
+
+    CSS = """
+    WageModal { align: center middle; }
+    #wage-form {
+        width: 90%; max-width: 90; height: auto; max-height: 90%;
+        border: thick $primary; background: $surface; padding: 1 2;
+    }
+    #wage-form .wage-row { height: auto; }
+    #wage-form .wage-field { width: 1fr; height: auto; margin-right: 1; }
+    #wage-status { height: auto; min-height: 1; margin-top: 1; }
+    #wage-buttons { height: 3; margin-top: 1; }
+    #wage-buttons Button { margin-right: 1; }
+    """
+    BINDINGS: ClassVar[list] = [
+        ("escape", "cancel", "Peruuta"),
+        Binding("ctrl+s", "calculate", "Laske", priority=True),
+    ]
+
+    def __init__(self, year: str, name: str, loan: Decimal, form=None, error: str = "") -> None:
+        super().__init__()
+        self.year, self.person, self.loan = str(year), name, loan
+        self.form, self.error = form, error
+
+    def compose(self) -> ComposeResult:
+        from datetime import date
+
+        from wages import BASES
+
+        def field(label: str, widget):
+            return Vertical(Label(label), widget, classes="wage-field")
+
+        def day(value) -> str:
+            return f"{value:%d.%m.%Y}"
+
+        def money(value) -> str:
+            return f"{value:.2f}".replace(".", ",") if value else ""
+
+        f, today = self.form, date.today()
+        loan = f"{self.loan:.2f}".replace(".", ",")
+        with Vertical(id="wage-form"):
+            yield Label(f"[bold]Palkanmaksu[/bold]  {escape(self.person)}")
+            yield Horizontal(
+                field("Maksupäivä *", Input(value=day(f.payment_date if f else today), id="wage-date")),
+                field("Jakson alku *", Input(value=day(f.start if f else today.replace(day=1)), id="wage-start")),
+                field("Jakson loppu *", Input(value=day(f.end if f else today), id="wage-end")),
+                classes="wage-row",
+            )
+            yield Horizontal(
+                field("Summa tarkoittaa", Select([(label, key) for key, label in BASES.items()], value=f.basis if f else "gross",
+                                                 allow_blank=False, id="wage-basis")),
+                field("Summa € *", Input(value=money(f.amount) if f else "", placeholder="1000,00", id="wage-gross")),
+                classes="wage-row",
+            )
+            yield Horizontal(
+                field("Puhelinetu €", Input(value=money(f.phone_benefit) if f else "", placeholder="20,00", id="wage-phone")),
+                field("Ennakonpidätys %", Input(value=str(f.percent).replace(".", ",") if f and f.percent is not None else "",
+                                                placeholder="tyhjä = verokortti", id="wage-percent")),
+                classes="wage-row",
+            )
+            yield field(f"Kuittaa osakaslainaa € (kirjanpidossa {loan} €)",
+                        Input(value=money(f.loan_offset) if f else "", placeholder="0,00", id="wage-offset"))
+            yield Checkbox("Tee maksusta luonnos Wiseen", value=f.wise_draft if f else True, id="wage-wise")
+            yield Static(f"[red]{escape(self.error)}[/red]" if self.error else
+                         "Seuraavaksi näet laskelman. Mitään ei lähetetä ennen vahvistusta.", id="wage-status")
+            yield Horizontal(
+                Button("Laske (Ctrl+S)", id="btn-wage-calculate", variant="primary"),
+                Button("Peruuta", id="btn-wage-cancel"),
+                id="wage-buttons",
+            )
+
+    def on_mount(self) -> None:
+        self.query_one("#wage-gross", Input).focus()
+
+    def _read(self):
+        from decimal import InvalidOperation
+
+        import invoice_fields as fields
+        from wages import ZERO, WageForm
+
+        def val(field_id: str) -> str:
+            return self.query_one(f"#{field_id}", Input).value.strip()
+
+        def day(field_id: str, name: str):
+            value = fields.parse_date(val(field_id))
+            if value is None:
+                raise ValueError(f"{name}: anna päivä muodossa pp.kk.vvvv.")
+            return value
+
+        def money(field_id: str, name: str):
+            text = val(field_id)
+            value = fields.parse_amount(text) if text else ZERO
+            if value is None or value < 0:
+                raise ValueError(f"{name}: anna summa, esim. 1000,00.")
+            return value
+
+        payment = day("wage-date", "Maksupäivä")
+        if str(payment.year) != self.year:
+            raise ValueError(f"Maksupäivä ei ole tilikaudella {self.year}. Vaihda ensin tilikausi.")
+        start, end = day("wage-start", "Jakson alku"), day("wage-end", "Jakson loppu")
+        if end < start:
+            raise ValueError("Jakson loppu on ennen alkua.")
+        amount = money("wage-gross", "Summa")
+        if not amount:
+            raise ValueError("Anna palkan summa.")
+        percent = val("wage-percent").replace(",", ".")
+        try:
+            percent = Decimal(percent) if percent else None
+        except InvalidOperation as exc:
+            raise ValueError("Ennakonpidätys: anna prosentti, esim. 6,5.") from exc
+        return WageForm(payment, start, end, amount, money("wage-phone", "Puhelinetu"), percent,
+                        money("wage-offset", "Osakaslainan kuittaus"), self.query_one("#wage-wise", Checkbox).value,
+                        str(self.query_one("#wage-basis", Select).value))
+
+    @on(Button.Pressed, "#btn-wage-calculate")
+    @on(Input.Submitted)
+    def action_calculate(self) -> None:
+        try:
+            form = self._read()
+        except ValueError as exc:
+            self.query_one("#wage-status", Static).update(f"[red]{escape(str(exc))}[/red]")
+            return
+        self.dismiss(form)
+
+    @on(Button.Pressed, "#btn-wage-cancel")
+    def action_cancel(self) -> None:
+        self.dismiss(None)
+
+
 class CarriedPurchaseModal(ModalScreen):
     """Merkitsee ostovelan, jonka maksu ja lasku tulevat myöhemmin."""
 
@@ -3415,6 +3545,7 @@ class BookkeepingApp(App):
         ("u", "restore_selected", "Palauta tosite"),
         ("r", "run_rebuild", "Jälleenrakenna"),
         ("w", "sync_statements", "Hae tiliotteet"),
+        ("h", "pay_wage", "Palkanmaksu"),
         ("t", "send_payer_summary", "Erillisilmoitus (sotu)"),
         ("v", "pay_taxes", "Veronmaksu (OmaVero)"),
         ("b", "reimburse", "Kulukorvaukset"),
@@ -5113,6 +5244,117 @@ class BookkeepingApp(App):
 
     def action_sync_statements(self) -> None:
         self.sync_statements()
+
+    def _wage_context(self) -> tuple[str, Decimal]:
+        """Palkansaaja ja hänen osakaslainansa kirjanpidossa."""
+        import reimbursements
+
+        try:
+            with open(os.path.join(dir_path, "rebuild_config.json"), encoding="utf-8") as f:
+                cfg = json.load(f) or {}
+        except (OSError, ValueError):
+            cfg = {}
+        name = ((cfg.get("shareholders") or [{}])[0]).get("name") or ""
+        entries = getattr(getattr(self, "tasmauttaja", None), "paakirja", None) or []
+        return name, reimbursements.plan(entries).loan
+
+    def action_pay_wage(self, form=None, error: str = "") -> None:
+        """Palkanmaksu: lomake, laskelma, tulorekisteri, tosite ja Wise-luonnos."""
+        year = self.selected_year
+        if os.path.exists(os.path.join(dir_path, year, "locked")):
+            self.notify(f"Tilikausi {year} on lukittu.", severity="warning")
+            return
+        name, loan = self._wage_context()
+
+        def on_form(result) -> None:
+            if result is not None:
+                self.notify("Lasketaan palkkaa ja haetaan verokorttia…")
+                self._prepare_wage(result, year, name, loan)
+
+        self.push_screen(WageModal(year, name, loan, form, error), on_form)
+
+    @work(thread=True, exclusive=True, group="wage")
+    def _prepare_wage(self, form, year: str, name: str, loan: Decimal) -> None:
+        import tulorekisteri
+        import wages
+        from config import MissingCredential
+        from dashboard import tax_position
+
+        entries = getattr(getattr(self, "tasmauttaja", None), "paakirja", None) or []
+        try:
+            slip = wages.prepare(form, loan)
+            body = (wages.summary(form, slip, wages.warnings_for(slip))
+                    + "\n\n" + wages.profit_effect(slip, tax_position(entries, year), year))
+        except (tulorekisteri.TulorekisteriError, MissingCredential, OSError, ValueError, KeyError) as exc:
+            self.app.call_from_thread(self.action_pay_wage, form, str(exc))
+            return
+
+        def on_confirm(ok: bool | None) -> None:
+            if ok:
+                self.notify("Lähetetään palkkatietoilmoitus…")
+                self._run_wage(form, slip, year, name)
+            else:
+                self.action_pay_wage(form)
+
+        self.app.call_from_thread(
+            self.push_screen, ConfirmSendModal("Palkanmaksu", body, "Ilmoita ja kirjaa"), on_confirm
+        )
+
+    @work(thread=True, group="wage-send")
+    def _run_wage(self, form, slip, year: str, name: str) -> None:
+        import webbrowser
+
+        import tulorekisteri
+        import wages
+        import wise_drafts
+        from config import MissingCredential
+        from wise_client import WiseError
+        from wise_payments import create_owner_draft
+
+        def tell(text: str, severity: str = "error") -> None:
+            self.app.call_from_thread(self.notify, text, severity=severity, timeout=20)
+
+        try:
+            entry, status, _ = tulorekisteri.send_wage(slip, send=True)
+        except (tulorekisteri.TulorekisteriError, MissingCredential, OSError, ValueError) as exc:
+            tell(f"Palkkatietoilmoitus epäonnistui, mitään ei kirjattu: {exc}. "
+                 "Tarkista tulorekisteristä ennen uutta yritystä.")
+            return
+        if status.unclear:
+            tell("Tulorekisteri ei kertonut käsittelyn tulosta, mitään ei kirjattu. "
+                 "Tarkista tulorekisteristä ennen uutta yritystä.")
+            return
+        if not status.ok:
+            errors = "; ".join(status.errors + [e for _, errs in status.invalid for e in errs]) or f"tila {status.status}"
+            tell(f"Tulorekisteri ei hyväksynyt ilmoitusta, mitään ei kirjattu: {errors}")
+            return
+
+        entries = getattr(getattr(self, "tasmauttaja", None), "paakirja", None) or []
+        journal = os.path.join(dir_path, year, "päiväkirja.csv")
+        try:
+            tosite = wages.book(journal, year, form, slip, entry["report_id"], name,
+                                taken={e.voucher_id for e in entries})
+        except (OSError, ValueError) as exc:
+            tell(f"Palkka on ilmoitettu ({entry['report_id']}), mutta tositetta ei saatu kirjattua: {exc}. "
+                 "Älä ilmoita uudelleen, kirjaa tosite käsin.")
+            return
+
+        tell(f"Palkka ilmoitettu tulorekisteriin ja kirjattu tositteelle {tosite}.", "information")
+        cash = slip.net_pay - form.loan_offset
+        if form.wise_draft and cash > 0:
+            try:
+                plan = create_owner_draft(cash, f"Palkka {slip.payment_date:%d.%m.%Y}",
+                                          wages.transaction_id(entry["report_id"]), name)
+                try:
+                    wise_drafts.remember(plan, name)
+                except OSError:
+                    pass
+                webbrowser.open(plan["review_url"])
+            except (WiseError, MissingCredential, OSError, ValueError) as exc:
+                tell(f"Wise-luonnos epäonnistui: {exc}. Maksa {cash:.2f} € itse.")
+        elif cash > 0:
+            tell(f"Maksa tilille {cash:.2f} €.", "information")
+        self.app.call_from_thread(self.run_rebuild)
 
     def action_send_payer_summary(self) -> None:
         """Vanhimman ilmoittamattoman kuukauden erillisilmoitus tulorekisteriin, varmistuksen jälkeen."""
@@ -7293,11 +7535,12 @@ class BookkeepingApp(App):
     def _update_home_taxes(self) -> None:
         """Verot-paneeli: maksettava ALV, verotilin maksut, muut verot, tuloveroarvio."""
         from dashboard import tax_position
+        from tax_report import corporate_tax_rate
 
         entries = getattr(getattr(self, "tasmauttaja", None), "paakirja", None)
         if not entries:
             return
-        t = tax_position(entries)
+        t = tax_position(entries, self.selected_year)
         # ALV-purkki ja ALV:n erääntyneisyys lasketaan ilman palkkojen veroja,
         # joilla on omat eräpäivänsä (_payroll_tax_lines).
         self._tax_payable = t["payable"] - t["payroll"]
@@ -7357,7 +7600,7 @@ class BookkeepingApp(App):
         lines.extend(self._shareholder_guard_lines())
         if t["income_tax_estimate"]:
             lines.append(
-                f"[dim]Tuloveroarvio 20 % tuloksesta     {eur(t['income_tax_estimate'])}"
+                f"[dim]Tuloveroarvio {corporate_tax_rate(self.selected_year) * 100:.0f} % tuloksesta     {eur(t['income_tax_estimate'])}"
                 f"   (tulos {eur(t['profit']).strip()})[/dim]"
             )
         self.query_one("#home-taxes", Static).update("\n".join(lines))

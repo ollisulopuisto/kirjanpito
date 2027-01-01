@@ -78,8 +78,8 @@ CODE_NAMES = {
 # Päivärahan tyyppi (AllowanceCode): 2 osapäiväraha, 3 kokopäiväraha
 ALLOWANCE_PARTIAL, ALLOWANCE_FULL = 2, 3
 
-# Työnantajan sairausvakuutusmaksu, % palkoista (Valtioneuvosto 2025)
-SOTU_PERCENT = {2025: Decimal("1.87"), 2026: Decimal("1.91")}
+# Työnantajan sairausvakuutusmaksu, % palkoista maksuvuoden mukaan (2027: VNa 1044/2026)
+SOTU_PERCENT = {2025: Decimal("1.87"), 2026: Decimal("1.91"), 2027: Decimal("1.87")}
 
 CENT = Decimal("0.01")
 
@@ -413,6 +413,11 @@ class Status:
     def ok(self) -> bool:
         return not self.invalid and not self.errors and bool(self.valid)
 
+    @property
+    def unclear(self) -> bool:
+        """Ei hyväksyntää eikä virhettä: ilmoitus on voinut mennä perille."""
+        return not (self.valid or self.invalid or self.errors)
+
 
 def soap_envelope(body: etree._Element) -> bytes:
     env = etree.Element(f"{{{NS['soap']}}}Envelope", nsmap={"soapenv": NS["soap"]})
@@ -431,7 +436,10 @@ def _errors(node) -> list[str]:
 
 
 def parse_status(xml: bytes) -> Status:
-    doc = etree.fromstring(xml)
+    try:
+        doc = etree.fromstring(xml)
+    except etree.XMLSyntaxError as e:
+        raise TulorekisteriError(f"Vastaus ei ole XML:ää: {e}") from e
     fault = doc.find(".//soap:Fault", NS)
     if fault is not None:
         raise TulorekisteriError(f"SOAP-virhe: {fault.findtext('faultstring') or etree.tostring(fault)[:300]!r}")
@@ -663,31 +671,19 @@ def earned_this_year(year: int, before: date) -> Decimal:
     )
 
 
-def cmd_palkka(args) -> int:
-    payer, earner, cert = _config()
-    items = []
-    if args.aikapalkka:
-        items.append(PayItem(AIKAPALKKA, _money(args.aikapalkka)))
-    if args.puhelinetu:
-        items.append(PayItem(PUHELINETU, _money(args.puhelinetu)))
-    if args.km_korvaus:
-        items.append(PayItem(KM_VEROVAPAA, _money(args.km_korvaus), kilometers=args.km))
-    if args.paivaraha:
-        code = ALLOWANCE_FULL if args.paivaraha_tyyppi == "koko" else ALLOWANCE_PARTIAL
-        items.append(PayItem(PAIVARAHA, _money(args.paivaraha), allowance_codes=(code,)))
-    payment_date = date.fromisoformat(args.maksupaiva)
-    if args.ennakonpidatys is not None:
-        card = {"percent": Decimal(str(args.ennakonpidatys)), "income_limit": None,
+def prepare_wage(payment_date: date, start: date, end: date, items: list[PayItem],
+                 percent: Decimal | None = None) -> tuple[Payslip, dict]:
+    """Tarkistettu palkkalaskelma ja verokortti. percent=None hakee kortin Verolta."""
+    _, earner, _ = _config()
+    if percent is not None:
+        card = {"percent": Decimal(str(percent)), "income_limit": None,
                 "additional_percent": None, "valid_from": None}
     else:
         card = fetch_tax_card(earner.hetu, payment_date)
-        print(f"Verokortti Verolta (voimassa {card['valid_from']}): {_pct(card['percent'])} %"
-              + (f", tuloraja {_eur(card['income_limit']).strip()}, lisäprosentti "
-                 f"{_pct(card['additional_percent'])} %" if card["income_limit"] is not None else ""))
     slip = Payslip(
         payment_date=payment_date,
-        start=date.fromisoformat(args.alku),
-        end=date.fromisoformat(args.loppu),
+        start=start,
+        end=end,
         items=items,
         withholding_percent=card["percent"],
         pension_act=earner.pension_act,
@@ -696,10 +692,16 @@ def cmd_palkka(args) -> int:
         earned_before=earned_this_year(payment_date.year, payment_date),
     )
     slip.validate()
-    print(f"Palkkalaskelma, maksupäivä {slip.payment_date:%d.%m.%Y} (jakso {slip.start:%d.%m.}-{slip.end:%d.%m.%Y}):")
-    for name, amount in slip.lines():
-        print(f"  {name:<44}{_eur(amount)}")
+    return slip, card
 
+
+def send_wage(slip: Payslip, send: bool = False):
+    """Palkkatietoilmoitus laskelmasta: (lokimerkintä, Status tai None, xml-polku).
+
+    send=False vain rakentaa ja tarkistaa aineiston. Jos lähetys katkeaa, lokiin
+    jää merkintä virheestä: tulorekisteri on voinut ottaa ilmoituksen vastaan.
+    """
+    payer, earner, cert = _config()
     year = slip.payment_date.year
     stamp = datetime.now().strftime("%Y%m%d%H%M%S")
     delivery_id = f"PT-{slip.payment_date:%Y%m%d}-{stamp}"
@@ -713,17 +715,50 @@ def cmd_palkka(args) -> int:
         "tax_free": str(slip.tax_free), "withholding": str(slip.withholding),
         "net_pay": str(slip.net_pay), "sotu": str(slip.sotu), "sent": False,
     }
-    if not args.laheta:
-        path = _write_xml(year, f"{delivery_id}.xml", root)
+    if not send:
+        return entry, None, _write_xml(year, f"{delivery_id}.xml", root)
+    with Client(*cert) as c:
+        try:
+            st = c.send_wage_report(root)
+        except TulorekisteriError as e:
+            append_log(year, {**entry, "error": str(e)})
+            raise
+        entry.update(sent=st.ok, ir_delivery_id=st.ir_delivery_id, status=st.status)
+        if st.unclear:
+            entry["error"] = f"käsittelyn tulos puuttuu (tila {st.status})"
+        append_log(year, entry)
+        path = _write_xml(year, f"{delivery_id}.xml", c.last_signed)
+    return entry, st, path
+
+
+def cmd_palkka(args) -> int:
+    items = []
+    if args.aikapalkka:
+        items.append(PayItem(AIKAPALKKA, _money(args.aikapalkka)))
+    if args.puhelinetu:
+        items.append(PayItem(PUHELINETU, _money(args.puhelinetu)))
+    if args.km_korvaus:
+        items.append(PayItem(KM_VEROVAPAA, _money(args.km_korvaus), kilometers=args.km))
+    if args.paivaraha:
+        code = ALLOWANCE_FULL if args.paivaraha_tyyppi == "koko" else ALLOWANCE_PARTIAL
+        items.append(PayItem(PAIVARAHA, _money(args.paivaraha), allowance_codes=(code,)))
+    slip, card = prepare_wage(
+        date.fromisoformat(args.maksupaiva), date.fromisoformat(args.alku), date.fromisoformat(args.loppu),
+        items, args.ennakonpidatys,
+    )
+    if args.ennakonpidatys is None:
+        print(f"Verokortti Verolta (voimassa {card['valid_from']}): {_pct(card['percent'])} %"
+              + (f", tuloraja {_eur(card['income_limit']).strip()}, lisäprosentti "
+                 f"{_pct(card['additional_percent'])} %" if card["income_limit"] is not None else ""))
+    print(f"Palkkalaskelma, maksupäivä {slip.payment_date:%d.%m.%Y} (jakso {slip.start:%d.%m.}-{slip.end:%d.%m.%Y}):")
+    for name, amount in slip.lines():
+        print(f"  {name:<44}{_eur(amount)}")
+    _, st, path = send_wage(slip, send=args.laheta)
+    if st is None:
         print(f"\nIlmoitus tarkistettu skeemaa vasten: {path}")
         print("Ei lähetetty. Lähetä tuotantoon: lisää --laheta")
         return 0
-    with Client(*cert) as c:
-        st = c.send_wage_report(root)
-        _write_xml(year, f"{delivery_id}.xml", c.last_signed)
     _print_status(st)
-    entry.update(sent=st.ok, ir_delivery_id=st.ir_delivery_id, status=st.status)
-    append_log(year, entry)
     return 0 if st.ok else 1
 
 

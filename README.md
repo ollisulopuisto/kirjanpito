@@ -49,6 +49,8 @@ omassa kirjanpidossasi.
 **Palkat ja verot**
 - Hakee verokortin Vero API:sta ja laskee ennakonpidätyksen ja työnantajan
   sairausvakuutusmaksun.
+- Palkanmaksu (`h`): laskelma, palkkatietoilmoitus, tosite, osakaslainan
+  kuittaus ja maksuluonnos Wiseen yhdestä lomakkeesta (YEL-vakuutettu osakas).
 - Lähettää palkkatietoilmoituksen ja työnantajan erillisilmoituksen
   Tulorekisteriin allekirjoitetulla SOAP-kutsulla.
 - Noutaa verotilin tapahtumat Verohallinnolta ja vertaa niitä kirjanpitoon.

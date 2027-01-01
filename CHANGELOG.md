@@ -8,6 +8,7 @@ and this project adheres to [Calendar Versioning](https://calver.org/).
 ## [Unreleased]
 
 ### Added
+- **Palkanmaksu TUI:ssa (`h`):** lomakkeesta tehdään laskelma verokortin mukaan, ja vahvistuksen jälkeen lähtee palkkatietoilmoitus, kirjataan tosite ja tehdään Wise-luonnos. Palkan voi antaa bruttona, nettona tai yhtiön kokonaiskuluna, ja laskelma näyttää vaikutuksen tilikauden tulokseen ja yhteisöveroon (18 % vuodesta 2027). Osakaslainan voi kuitata nettopalkasta. Vuoden 2027 sairausvakuutusmaksu 1,87 %.
 - **Erillisilmoitus automaattisesti (`payroll_schedule.py`):** palkkakuukauden erillisilmoitus lähtee tulorekisteriin seuraavan kuun 3. päivästä alkaen. Epäselväksi jäänyttä lähetystä ei toisteta.
 - **Siirtyvät ostot (`x`):** tilauksesta velaksi kirjatun oston maksut kuittaavat velan myös seuraavalla tilikaudella ja useassa erässä, eivätkä kirjaudu uudeksi kuluksi. Myöhemmin saapuvan laskun kirjaaminen vaatii vahvistuksen.
 - **ALV-kantojen tarkistus:** epäselvien tositteiden tarkistuslista sekä paikallinen, lähdelaskusta tarkistetun veroerittelyn käyttö raportilla ilman muutosta päiväkirjaan tai veron yhteissummaan.

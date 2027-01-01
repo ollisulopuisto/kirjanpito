@@ -9,6 +9,12 @@ from csv_safety import escape_row
 # verojen viivästysseuraamukset.
 NON_DEDUCTIBLE_ACCOUNTS = ("8770", "8780", "8790", "8800", "8867", "8870", "9540")
 
+
+def corporate_tax_rate(year) -> Decimal:
+    """Yhteisövero verovuodelta: 18 % vuodesta 2027 (laki 1099/2026), sitä ennen 20 %."""
+    return Decimal("0.18") if int(year) >= 2027 else Decimal("0.20")
+
+
 SIIRTO_HUOMAUTUS = (
     "HUOM: tilikaudella on tilinpäätössiirtoja (tilit 9700-9899). "
     "Varmista niiden verotuskäsittely tilintarkastajalta."

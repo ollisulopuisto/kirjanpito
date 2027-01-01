@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
 from finvoice_parser import parse_finvoice
-from tax_report import NON_DEDUCTIBLE_ACCOUNTS
+from tax_report import NON_DEDUCTIBLE_ACCOUNTS, corporate_tax_rate
 
 # Käsin maksetuiksi merkityt laskut tilikauden hakemistossa:
 # {"osto": {"<tiedosto>": "vvvv-kk-pp"}, "myynti": {...}}. Pankkimatching ei
@@ -633,10 +633,9 @@ TAX_ACCOUNT = 2920  # Oma-aloitteisten verojen verotili: ALV-maksut veloitetaan 
 OTHER_TAX_LIABILITIES = (2937, 2938, 2968, 2981)
 PAYROLL_TAX_LIABILITIES = (2921, 2923)  # ennakonpidätys- ja sairausvakuutusmaksuvelka
 TAX_RECEIVABLES = (1761,)
-INCOME_TAX_RATE = Decimal("0.20")
 
 
-def tax_position(entries: list) -> dict:
+def tax_position(entries: list, year=2026) -> dict:
     """Verovelat pääkirjasta: ALV, verotili, muut verot ja tuloveroarvio.
 
     Kirjanpidossa ALV-kausia ei siirretä velaksi 2920:lle, vaan 2939 ja
@@ -668,7 +667,7 @@ def tax_position(entries: list) -> dict:
     estimate = Decimal(0)
     taxable = profit + non_deductible
     if not income_tax_booked and taxable > 0:
-        estimate = (taxable * INCOME_TAX_RATE).quantize(Decimal("0.01"))
+        estimate = (taxable * corporate_tax_rate(year)).quantize(Decimal("0.01"))
     return {
         "vat": vat,
         "tax_account": paid,
@@ -676,6 +675,7 @@ def tax_position(entries: list) -> dict:
         "payroll": payroll,
         "payable": vat + paid + other + payroll,
         "profit": profit,
+        "taxable": taxable,
         "income_tax_estimate": estimate,
     }
 

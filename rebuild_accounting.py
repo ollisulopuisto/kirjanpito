@@ -47,6 +47,7 @@ from reports import (
 )
 from tax_report import (
     calculate_tax_report,
+    corporate_tax_rate,
     generate_tax_report_csv,
     generate_tax_report_pdf,
     shareholder_lines,
@@ -2973,7 +2974,8 @@ def main(year=None, finalize=False, force=False):
 
         print("\n# Verotettava tulos / Tappio")
         print("Verotettava tulos:".ljust(65) + f"{tax_report['verotettava_tulos']:10.2f} €")
-        print("Tulovero 20 % ennen aiempien vuosien tappioita:".ljust(65) + f"{tax_report['verotettava_tulos'] * Decimal('0.20'):10.2f} €")
+        tax_rate = corporate_tax_rate(year)
+        print(f"Tulovero {tax_rate * 100:.0f} % ennen aiempien vuosien tappioita:".ljust(65) + f"{tax_report['verotettava_tulos'] * tax_rate:10.2f} €")
         print("Verotuksessa vahvistettava tappio:".ljust(65) + f"{tax_report['verotuksessa_vahvistettava_tappio']:10.2f} €")
 
         print("\n# Varallisuuslaskelma – Varat")
